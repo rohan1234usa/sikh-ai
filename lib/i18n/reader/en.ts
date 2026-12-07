@@ -33,6 +33,16 @@ const reader = {
         reset: 'Reset',
         kept: 'Kept in this browser only.',
     },
+    // The contents on /shabad (app/components/gurbani/SectionContents.tsx):
+    // every section of the Granth as GurbaniNow divides it
+    // (lib/gurbani/catalog.ts), each leading to the Ang it begins on.
+    contents: {
+        heading: 'Contents of Guru Granth Sahib Ji',
+        intro: 'Each bani and raag, from the Ang where it begins.',
+        opening: 'Before the raags',
+        raag: 'The 31 raags',
+        closing: 'After the raags',
+    },
 };
 
 export type ReaderCopy = typeof reader;

@@ -29,6 +29,13 @@ const reader: ReaderCopy = {
         reset: 'Pehlaan vaang karo',
         kept: 'Sirf ise browser vich rakhia jaanda hai.',
     },
+    contents: {
+        heading: 'Guru Granth Sahib Ji da tatkara',
+        intro: 'Har bani ate raag, us ang ton jithon uh shuru hunda hai.',
+        opening: 'Raagaan ton pehlaan',
+        raag: '31 raag',
+        closing: 'Raagaan ton baad',
+    },
 };
 
 export default reader;
