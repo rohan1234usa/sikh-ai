@@ -13,6 +13,7 @@
 // Only the Hukamnama, which changes daily, is kept for less.
 
 import { MAX_ANG, SGGS_SOURCE_ID } from './citations';
+import type { UpstreamFilter } from './filters';
 import { assignAngs, isGurbaniId, lineKind, type ExtraText, type Hukamnama, type Shabad, type ShabadLine } from './shabad';
 import { describeError, logEvent } from '../log';
 
@@ -63,7 +64,8 @@ export type AngLine = GurbaniLine & { extra: ExtraText };
 
 export type GurbaniClient = {
     fetchAng(ang: number, signal?: AbortSignal): Promise<GurbaniLine[] | null>;
-    searchLines(query: string, searchtype: SearchType, results: number, signal?: AbortSignal): Promise<GurbaniLine[] | null>;
+    // `filter`: Shabad Search's writer, section or one Ang (./filters.ts).
+    searchLines(query: string, searchtype: SearchType, results: number, signal?: AbortSignal, filter?: UpstreamFilter): Promise<GurbaniLine[] | null>;
 };
 
 type Json = Record<string, unknown>;
@@ -288,13 +290,17 @@ export function gurbaniNowClient({ meter, source }: { meter: Meter; source?: num
             const data = await getJson(`${BASE}/ang/${ang}`, signal);
             return data === null ? null : parseAngPayload(data);
         },
-        async searchLines(query, searchtype, results, signal) {
+        async searchLines(query, searchtype, results, signal, filter = {}) {
             // Only Gurmukhi reaches the upstream URL: no Latin, and none of
             // the _ and % its first-letter search reads as wildcards.
             const clean = query.replace(/[^਀-੿ ]/g, '').replace(/ +/g, ' ').trim();
             if (!clean) return [];
-            const filter = source === undefined ? '' : `&source=${source}`;
-            const url = `${BASE}/search/${encodeURIComponent(clean)}?searchtype=${searchtype}&results=${results}${filter}`;
+            // Each filter only when set, and only as a whole number.
+            const filters = [
+                source === undefined ? '' : `&source=${source}`,
+                ...(['writer', 'raag', 'ang'] as const).map((key) => (Number.isInteger(filter[key]) ? `&${key}=${filter[key]}` : '')),
+            ].join('');
+            const url = `${BASE}/search/${encodeURIComponent(clean)}?searchtype=${searchtype}&results=${results}${filters}`;
             const data = await getJson(url, signal);
             return data === null ? null : parseSearchPayload(data);
         },

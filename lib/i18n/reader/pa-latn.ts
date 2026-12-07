@@ -36,6 +36,30 @@ const reader: ReaderCopy = {
         raag: '31 raag',
         closing: 'Raagaan ton baad',
     },
+    search: {
+        filters: 'Filter',
+        writer: 'Banikaar',
+        anyWriter: 'Koi vi banikaar',
+        writerGroups: { guru: 'Guru Sahiban', bhagat: 'Bhagat', bhatt: 'Bhatt', other: 'Hor' },
+        section: 'Raag jaan bani',
+        anySection: 'Koi vi raag jaan bani',
+        angs: 'Ang',
+        fromAng: 'Ang ton',
+        toAng: 'Ang tak',
+        match: 'Mel',
+        matches: {
+            auto: 'Sabh ton dhukvaan',
+            phrase: 'Ih shabad, ise tarteeb vich',
+            all: 'Ih saare shabad, kise vi tarteeb vich',
+            start: 'Pehle akkhar, tukk de shuru ton',
+            anywhere: 'Pehle akkhar, tukk vich kite vi',
+        },
+        gurmukhiOnly: 'Shabdan di khoj layi Gurmukhi likho.',
+        apply: 'Laagu karo',
+        clear: 'Filter hatao',
+        active: 'Filter',
+        truncated: 'Tuhade filter Gurbani sarot valon bhejian pehlian tukkan utte laagu hoe. Hor tukkan labhan layi tukk da hor hissa likho.',
+    },
 };
 
 export default reader;

@@ -7,5 +7,12 @@
 
 export const angKey = (ang: number) => `ang:${ang}`;
 
-export const searchKey = (query: string, type: number, results: number, source?: number) =>
-    `search:${type}:${results}:${source === undefined ? '' : `source=${source}:`}${query}`;
+// Shabad Search's filters (lib/gurbani/filters.ts, UpstreamFilter) come
+// after the source, each only when set, so a search without them keeps the
+// key it was recorded under.
+type Filter = { writer?: number; raag?: number; ang?: number };
+const filterKey = (filter: Filter = {}) =>
+    (['writer', 'raag', 'ang'] as const).filter((k) => filter[k] !== undefined).map((k) => `${k}=${filter[k]}:`).join('');
+
+export const searchKey = (query: string, type: number, results: number, source?: number, filter?: Filter) =>
+    `search:${type}:${results}:${source === undefined ? '' : `source=${source}:`}${filterKey(filter)}${query}`;

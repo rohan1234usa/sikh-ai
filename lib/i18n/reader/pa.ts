@@ -35,6 +35,30 @@ const reader: ReaderCopy = {
         raag: '31 ਰਾਗ',
         closing: 'ਰਾਗਾਂ ਤੋਂ ਬਾਅਦ',
     },
+    search: {
+        filters: 'ਫਿਲਟਰ',
+        writer: 'ਬਾਣੀਕਾਰ',
+        anyWriter: 'ਕੋਈ ਵੀ ਬਾਣੀਕਾਰ',
+        writerGroups: { guru: 'ਗੁਰੂ ਸਾਹਿਬਾਨ', bhagat: 'ਭਗਤ', bhatt: 'ਭੱਟ', other: 'ਹੋਰ' },
+        section: 'ਰਾਗ ਜਾਂ ਬਾਣੀ',
+        anySection: 'ਕੋਈ ਵੀ ਰਾਗ ਜਾਂ ਬਾਣੀ',
+        angs: 'ਅੰਗ',
+        fromAng: 'ਅੰਗ ਤੋਂ',
+        toAng: 'ਅੰਗ ਤੱਕ',
+        match: 'ਮੇਲ',
+        matches: {
+            auto: 'ਸਭ ਤੋਂ ਢੁਕਵਾਂ',
+            phrase: 'ਇਹ ਸ਼ਬਦ, ਇਸੇ ਤਰਤੀਬ ਵਿੱਚ',
+            all: 'ਇਹ ਸਾਰੇ ਸ਼ਬਦ, ਕਿਸੇ ਵੀ ਤਰਤੀਬ ਵਿੱਚ',
+            start: 'ਪਹਿਲੇ ਅੱਖਰ, ਤੁਕ ਦੇ ਸ਼ੁਰੂ ਤੋਂ',
+            anywhere: 'ਪਹਿਲੇ ਅੱਖਰ, ਤੁਕ ਵਿੱਚ ਕਿਤੇ ਵੀ',
+        },
+        gurmukhiOnly: 'ਸ਼ਬਦਾਂ ਦੀ ਖੋਜ ਲਈ ਗੁਰਮੁਖੀ ਲਿਖੋ।',
+        apply: 'ਲਾਗੂ ਕਰੋ',
+        clear: 'ਫਿਲਟਰ ਹਟਾਓ',
+        active: 'ਫਿਲਟਰ',
+        truncated: 'ਤੁਹਾਡੇ ਫਿਲਟਰ ਗੁਰਬਾਣੀ ਸਰੋਤ ਵੱਲੋਂ ਭੇਜੀਆਂ ਪਹਿਲੀਆਂ ਤੁਕਾਂ ਉੱਤੇ ਲਾਗੂ ਹੋਏ। ਹੋਰ ਤੁਕਾਂ ਲੱਭਣ ਲਈ ਤੁਕ ਦਾ ਹੋਰ ਹਿੱਸਾ ਲਿਖੋ।',
+    },
 };
 
 export default reader;

@@ -193,20 +193,20 @@ async function recordSearches(): Promise<boolean> {
         async fetchAng() {
             throw new Error('a verse search reads no Angs');
         },
-        async searchLines(query, type, results, signal) {
-            const lines = await pace(() => live.searchLines(query, type, results, signal));
-            recorded[searchKey(query, type, results, SGGS_SOURCE_ID)] = lines;
+        async searchLines(query, type, results, signal, filter) {
+            const lines = await pace(() => live.searchLines(query, type, results, signal, filter));
+            recorded[searchKey(query, type, results, SGGS_SOURCE_ID, filter)] = lines;
             return lines;
         },
     };
     for (const fixture of SEARCHES) {
         const input = inputOf(fixture);
-        const query = classifyQuery(input, fixture.as);
+        const query = classifyQuery(input, fixture.filters?.match ? undefined : fixture.as);
         if (!isSearchable(query)) {
             console.log(`${fixture.id}: ${JSON.stringify(input)} is not searchable (${query.kind})`);
             continue;
         }
-        const found = await searchVerses(query, { client: recorder });
+        const found = await searchVerses(query, { client: recorder, filters: fixture.filters });
         const notes = found ? [`${found.calls} lookups`, found.complete ? '' : 'incomplete', found.truncated ? 'truncated' : ''].filter(Boolean) : ['no answer'];
         console.log(`${fixture.id}: ${JSON.stringify(input)} (${query.kind}) — ${notes.join(', ')}`);
         for (const hit of found?.hits.slice(0, 3) ?? []) console.log(`   ${hit.match}  Ang ${hit.ang}  ${hit.lineId}  ${hit.gurmukhi}`);

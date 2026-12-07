@@ -1,7 +1,9 @@
 // The verse search behind Shabad Search. For a classified query
 // (./query.ts) it plans at most four GurbaniNow lookups in two waves, runs
 // the second only when the first didn't settle it, and ranks the lines that
-// come back: one hit per shabad, the best match first.
+// come back: one hit per shabad, the best match first. A reader's filters
+// (./filters.ts) narrow what GurbaniNow is asked and what is kept, and a
+// match type they choose replaces the plan with one lookup of that type.
 //
 // It has no client of its own: /api/shabad/search passes the live one (Sri
 // Guru Granth Sahib Ji only, on its own daily allowance), the tests a
@@ -11,6 +13,7 @@
 // ever said when every lookup was answered.
 
 import { SGGS_SOURCE_ID } from './citations';
+import { keepsLine, needsGurmukhiWords, upstreamFilter, type SearchFilters, type SearchMatch } from './filters';
 import { SEARCH_TYPES, type GurbaniClient, type GurbaniLine, type SearchType } from './gurbaninow';
 import { firstLetters } from './gurmukhi';
 import type { MatchKind, SearchableQuery, VerseHit } from './query';
@@ -29,6 +32,9 @@ const MAX_SAME_LINE = 3;
 // only narrow what is already narrow.
 const MAX_QUERY_LETTERS = 12;
 const PHRASE_WORDS = 10;
+// A match the reader chose is one lookup (two waves of two, in English
+// letters), so it reads more lines than each of the planned ones.
+const CHOSEN_RESULTS = 50;
 
 export type Lookup = { query: string; type: SearchType; results: number };
 
@@ -95,9 +101,43 @@ function dedupe(lookups: Lookup[]): Lookup[] {
     });
 }
 
-// The lookups for a query, in waves. Pure, so the tests and the eval's
+// The lookups for a match the reader chose, or null when it can't apply to
+// what was typed: words in order, or all of them, need Gurmukhi words. First
+// letters are taken from each typed word. In English letters, which are
+// guesses, the likeliest spellings of the first five letters (from the
+// start), or of the stretch the search would pick (anywhere).
+function chosenPlan(query: SearchableQuery, match: SearchMatch): Lookup[][] | null {
+    const gurmukhiKeys = () => lineKeys(withoutGurmukhiRahao(query.kind === 'gurmukhi' ? query.words : []).join(' '));
+    if (needsGurmukhiWords(match)) {
+        if (query.kind !== 'gurmukhi') return null;
+        const folded = gurmukhiKeys().folded;
+        const words = match === 'phrase' ? folded : [...new Set(folded)];
+        const type = match === 'phrase' ? SEARCH_TYPES.phrase : SEARCH_TYPES.allWords;
+        return [[{ query: words.slice(0, PHRASE_WORDS).join(' '), type, results: CHOSEN_RESULTS }]];
+    }
+    const type = match === 'start' ? SEARCH_TYPES.firstLettersStart : SEARCH_TYPES.firstLettersAnywhere;
+    const lookup = (letters: string): Lookup => ({ query: take(letters, 0, MAX_QUERY_LETTERS), type, results: CHOSEN_RESULTS });
+    switch (query.kind) {
+        case 'gurmukhi':
+            return [[lookup(toSearchLetters(gurmukhiKeys().first))]];
+        case 'gurmukhi-letters':
+            return [[lookup(query.letters)]];
+        case 'roman':
+        case 'roman-letters': {
+            const positions = query.kind === 'roman' ? withoutRahao(query.words).map(wordInitials) : [...query.letters].map(letterInitials);
+            const [window] = romanWindows(match === 'start' ? positions.slice(0, 5) : positions);
+            const lookups = dedupe((window?.variants ?? []).map(v => ({ query: v.letters, type, results: CHOSEN_RESULTS })));
+            return [lookups.slice(0, 2), lookups.slice(2, 4)].filter(wave => wave.length > 0);
+        }
+    }
+}
+
+// The lookups for a query, in waves: the reader's chosen match when it
+// applies, else the search's own plan. Pure, so the tests and the eval's
 // --dry-run can read it.
-export function planSearch(query: SearchableQuery): Lookup[][] {
+export function planSearch(query: SearchableQuery, match?: SearchMatch): Lookup[][] {
+    const chosen = match ? chosenPlan(query, match) : null;
+    if (chosen) return chosen;
     switch (query.kind) {
         case 'gurmukhi': {
             const keys = lineKeys(withoutGurmukhiRahao(query.words).join(' '));
@@ -236,6 +276,19 @@ function byRank(a: Ranked, b: Ranked): number {
 
 const sameLineKey = (line: GurbaniLine) => lineKeys(line.gurmukhi).raw.map(looseKey).join(' ');
 
+// A match the reader chose in Gurmukhi keeps every line GurbaniNow found
+// for it, below those the scorer accepts: its reading of "these words in
+// order" or of first letters is the one asked for, even where the scorer's
+// is stricter. In English letters the lookups are only guesses at the
+// letters, so the scorer still decides.
+const keepsChosen = (query: SearchableQuery, match: SearchMatch): boolean =>
+    chosenPlan(query, match) !== null && (query.kind === 'gurmukhi' || query.kind === 'gurmukhi-letters');
+
+function keepingChosen(match: SearchMatch, score: Score): Score {
+    const kind: MatchKind = needsGurmukhiWords(match) ? 'close' : 'letters';
+    return (line) => score(line) ?? { line, match: kind, tier: 0, score: 0, whole: 0, settles: false };
+}
+
 // A search's scores kept by line id, so the lines the first wave found
 // aren't scored again when the second wave's are added.
 function scoredOnce(score: Score): Score {
@@ -250,17 +303,19 @@ function scoredOnce(score: Score): Score {
 }
 
 // The lines that match, best first, one per shabad (its best line).
-// Headings, other sources and unusable ids never count.
-function rankPool(lines: GurbaniLine[], score: Score): Ranked[] {
+// Headings, other sources, unusable ids and lines the filters exclude never
+// count.
+function rankPool(lines: GurbaniLine[], score: Score, filters: SearchFilters = {}, keepAll = false): Ranked[] {
     const unique = new Map<string, GurbaniLine>();
     for (const line of lines) {
         if (line.isHeader || line.source.id !== SGGS_SOURCE_ID || !isGurbaniId(line.id) || !isGurbaniId(line.shabadId)) continue;
+        if (!keepsLine(line, filters)) continue;
         if (!unique.has(line.id)) unique.set(line.id, line);
     }
     let ranked = [...unique.values()].map(score).filter((r): r is Ranked => r !== null);
     // Lines that match only by first letters are noise once any line matches
-    // by its words.
-    if (ranked.some(r => r.tier >= 2)) ranked = ranked.filter(r => r.tier >= 2);
+    // by its words, unless the reader chose how to match.
+    if (!keepAll && ranked.some(r => r.tier >= 2)) ranked = ranked.filter(r => r.tier >= 2);
     ranked.sort(byRank);
 
     const shabads = new Set<string>();
@@ -318,8 +373,14 @@ export async function searchVerses(query: SearchableQuery, opts: {
     maxCalls?: number;
     maxHits?: number;
     tuning?: Tuning;
+    filters?: SearchFilters;
 }): Promise<VerseSearch | null> {
-    const score = scoredOnce(scorer(query, opts.tuning ?? TUNING));
+    const filters = opts.filters ?? {};
+    const upstream = upstreamFilter(filters);
+    const chosen = filters.match && keepsChosen(query, filters.match) ? filters.match : undefined;
+    const keepAll = chosen !== undefined;
+    const scoreLine = scorer(query, opts.tuning ?? TUNING);
+    const score = scoredOnce(chosen ? keepingChosen(chosen, scoreLine) : scoreLine);
     const budget = opts.maxCalls ?? MAX_SEARCH_CALLS;
     const pool: GurbaniLine[] = [];
     let ranked: Ranked[] = [];
@@ -328,7 +389,7 @@ export async function searchVerses(query: SearchableQuery, opts: {
     let complete = true;
     let truncated = false;
 
-    for (const wave of planSearch(query)) {
+    for (const wave of planSearch(query, filters.match)) {
         if (opts.signal?.aborted || calls >= budget) {
             complete = false;
             break;
@@ -336,13 +397,15 @@ export async function searchVerses(query: SearchableQuery, opts: {
         const lookups = wave.slice(0, budget - calls);
         if (lookups.length < wave.length) complete = false;
         calls += lookups.length;
-        const answers = await Promise.all(lookups.map(l => opts.client.searchLines(l.query, l.type, l.results, opts.signal)));
+        const answers = await Promise.all(lookups.map(l => opts.client.searchLines(l.query, l.type, l.results, opts.signal, upstream)));
         answers.forEach((lines, i) => {
             if (lines === null) {
                 complete = false;
                 return;
             }
             answered++;
+            // GurbaniNow sent all it was asked for, so more lines match than
+            // were read (and an Ang span cuts only from those it read).
             if (lines.length >= lookups[i].results) truncated = true;
             pool.push(...lines);
         });
@@ -351,7 +414,7 @@ export async function searchVerses(query: SearchableQuery, opts: {
         if (answered === 0) break;
         // The second wave runs only when the first found nothing that settles
         // the search.
-        ranked = rankPool(pool, score);
+        ranked = rankPool(pool, score, filters, keepAll);
         if (ranked.some(r => r.settles)) break;
     }
 

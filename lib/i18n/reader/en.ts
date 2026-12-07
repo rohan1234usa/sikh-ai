@@ -43,6 +43,33 @@ const reader = {
         raag: 'The 31 raags',
         closing: 'After the raags',
     },
+    // Shabad Search's filters (app/components/shabad/SearchFilters.tsx,
+    // lib/gurbani/filters.ts), and the line above the results that says
+    // which are on.
+    search: {
+        filters: 'Filters',
+        writer: 'Writer',
+        anyWriter: 'Any writer',
+        writerGroups: { guru: 'Gurus', bhagat: 'Bhagats', bhatt: 'Bhatts', other: 'Others' },
+        section: 'Raag or bani',
+        anySection: 'Any raag or bani',
+        angs: 'Angs',
+        fromAng: 'From Ang',
+        toAng: 'To Ang',
+        match: 'Match',
+        matches: {
+            auto: 'Best guess',
+            phrase: 'These words, in order',
+            all: 'All these words, in any order',
+            start: 'First letters, from the start of a line',
+            anywhere: 'First letters, anywhere in a line',
+        },
+        gurmukhiOnly: 'Searching by words needs Gurmukhi.',
+        apply: 'Apply',
+        clear: 'Clear filters',
+        active: 'Filtered by',
+        truncated: 'Your filters were applied to the first lines the Gurbani source sent. Type more of the line to find others.',
+    },
 };
 
 export type ReaderCopy = typeof reader;

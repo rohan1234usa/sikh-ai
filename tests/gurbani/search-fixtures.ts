@@ -9,6 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { SearchFilters } from '../../lib/gurbani/filters';
 import type { GurbaniLine } from '../../lib/gurbani/gurbaninow';
 import { firstLetters } from '../../lib/gurbani/gurmukhi';
 import { romanTokens } from '../../lib/gurbani/roman';
@@ -27,7 +28,7 @@ export type Make =
     | 'roman-casual'    // …spelled the way readers do: long vowels once, retroflex letters single
     | 'roman-letters';  // the first letter of each transliterated word
 
-export type SearchFixture = { id: string; input?: string; from?: string; make?: Make; as?: 'words' | 'letters' };
+export type SearchFixture = { id: string; input?: string; from?: string; make?: Make; as?: 'words' | 'letters'; filters?: SearchFilters };
 
 export const SEARCHES: SearchFixture[] = [
     // Japji: a refrain, and the Mool Mantar, which opens dozens of shabads.
@@ -65,6 +66,19 @@ export const SEARCHES: SearchFixture[] = [
     { id: 'jo-mange', input: 'jo mange thakur apne te soi soi deve' },
     { id: 'shepherd', input: 'the lord is my shepherd' },
     { id: 'gibberish', input: 'asdf qwer zxcv' },
+    // Filtered (lib/gurbani/filters.ts). Japji's refrain is also in
+    // Sukhmani (Guru Arjan Dev Ji, Raag Gauree, Ang 285), and its first
+    // letters open a line of Raag Vadhans on Ang 565.
+    { id: 'filter-writer', from: 'J92N', make: 'line', filters: { writer: 5 } },
+    { id: 'filter-raag', from: 'J92N', make: 'letters', filters: { raag: 7 } },
+    { id: 'filter-span', from: 'J92N', make: 'letters', filters: { from: 200, to: 600 } },
+    { id: 'filter-one-ang', from: 'J92N', make: 'letters', filters: { to: 1 } },
+    // A chosen match: first letters from typed words, all the words, and
+    // words in order, which English letters can't be searched by.
+    { id: 'match-start', from: 'J92N', make: 'line', filters: { match: 'start' } },
+    { id: 'match-all', from: 'J92N', make: 'words:0-2', filters: { match: 'all' } },
+    { id: 'match-phrase-roman', input: 'so purakh niranjan', filters: { match: 'phrase' } },
+    { id: 'match-start-roman', input: 'so purakh niranjan', filters: { match: 'start' } },
 ];
 
 const PAGES: Record<string, GurbaniLine[]> = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/gurbaninow.json'), 'utf8'));
