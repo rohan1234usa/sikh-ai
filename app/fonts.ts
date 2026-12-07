@@ -1,4 +1,4 @@
-import { Geist_Mono, Newsreader, Noto_Serif_Gurmukhi, Tiro_Gurmukhi } from "next/font/google";
+import { Geist_Mono, Newsreader, Noto_Serif_Gurmukhi, Tiro_Devanagari_Hindi, Tiro_Gurmukhi } from "next/font/google";
 
 // Shared by the root layout, app/global-error.tsx and app/global-not-found.tsx,
 // each of which renders its own <html>. The @theme font tokens in globals.css
@@ -11,6 +11,8 @@ import { Geist_Mono, Newsreader, Noto_Serif_Gurmukhi, Tiro_Gurmukhi } from "next
 //                        real weights for headings and buttons
 //   Tiro Gurmukhi        Gurbani and other reading Gurmukhi, through the
 //                        font-gurmukhi utility; one weight, so never bold
+// and, only when a reader asks for it, Tiro Devanagari Hindi for Gurbani in
+// Devanagari (font-devanagari).
 // Each variable is named after its font, not after the token that reads it:
 // a variable named like that token would point at itself.
 
@@ -46,4 +48,14 @@ const geistMono = Geist_Mono({
   preload: false,
 });
 
-export const FONT_VARIABLES = `${newsreader.variable} ${notoSerifGurmukhi.variable} ${tiroGurmukhi.variable} ${geistMono.variable}`;
+// Gurbani in Devanagari, which the reading pages show only when a reader
+// turns it on (lib/gurbani/reading.ts). Not preloaded, for the same reason as
+// the monospace: a browser downloads it the first time it shows such a line.
+const tiroDevanagari = Tiro_Devanagari_Hindi({
+  variable: "--font-tiro-devanagari-hindi",
+  subsets: ["devanagari"],
+  weight: "400",
+  preload: false,
+});
+
+export const FONT_VARIABLES = `${newsreader.variable} ${notoSerifGurmukhi.variable} ${tiroGurmukhi.variable} ${tiroDevanagari.variable} ${geistMono.variable}`;

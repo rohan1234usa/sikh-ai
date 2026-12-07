@@ -32,6 +32,9 @@
   --font-punjabi: var(--font-noto-serif-gurmukhi), var(--font-newsreader), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-gurmukhi: var(--font-tiro-gurmukhi), var(--font-noto-serif-gurmukhi), serif;
+  /* Gurbani in Devanagari, on the reading pages when a reader turns it on.
+     Tiro, like the Gurmukhi: the same family's Devanagari, with one weight. */
+  --font-devanagari: var(--font-tiro-devanagari-hindi), serif;
 }
 
 /* Semantic tokens — @theme inline so .dark overrides resolve at the usage site */
@@ -114,8 +117,43 @@ html[lang='pa'] body {
    the glyphs. Gurbani is never set bold on purpose; this stops a bold that
    slips in (a parent's weight) from being faked. Only on this utility: on the
    whole page it would turn every Punjabi heading to regular weight. */
-.font-gurmukhi {
+.font-gurmukhi,
+.font-devanagari {
   font-synthesis-weight: none;
+}
+
+/* Display settings (lib/gurbani/reading.ts). The Ang, shabad and Hukamnama
+   pages render every text a line has, each marked with data-tukk
+   (app/components/gurbani/Tukk.tsx), and <html data-reading> lists the
+   reader's changes from the default: these rules show what it asks for and
+   hide the rest. Nothing else carries data-tukk, so Learn, the translator
+   and the chat's citations never match. Unlayered, so no utility can undo
+   them. */
+[data-tukk='larivaar'],
+[data-tukk='devanagari'],
+[data-tukk='teeka'],
+[data-tukk='spanish'],
+html[data-reading~='larivaar'] [data-tukk='gurmukhi'],
+html[data-reading~='no-transliteration'] [data-tukk='transliteration'],
+html[data-reading~='no-english'] :is([data-tukk='translation'], [data-tukk-note='translation']) {
+  display: none;
+}
+html[data-reading~='larivaar'] [data-tukk='larivaar'],
+html[data-reading~='devanagari'] [data-tukk='devanagari'],
+html[data-reading~='teeka'] [data-tukk='teeka'],
+html[data-reading~='spanish'] [data-tukk='spanish'] {
+  display: block;
+}
+
+/* The Gurbani's size, as a multiple of each page's own (GURBANI_SCALES in
+   lib/gurbani/reading.ts). zoom scales the line's height with its text, so
+   lines never crowd. */
+html[data-reading~='size-0'] { --gurbani-scale: 0.85; }
+html[data-reading~='size-2'] { --gurbani-scale: 1.15; }
+html[data-reading~='size-3'] { --gurbani-scale: 1.3; }
+html[data-reading~='size-4'] { --gurbani-scale: 1.5; }
+:is([data-tukk='gurmukhi'], [data-tukk='larivaar'], [data-tukk='devanagari']) {
+  zoom: var(--gurbani-scale, 1);
 }
 
 /* Gurmukhi is never letter-spaced: its letters hang from one headline, and

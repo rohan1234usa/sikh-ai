@@ -13,6 +13,7 @@ import { LANGS, LANG_META, isLang } from "@/lib/i18n/config";
 import { getServerT } from "@/lib/i18n/server";
 import { SITE_URL, openGraph } from "@/lib/metadata";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { READING_INIT_SCRIPT } from "@/lib/gurbani/reading";
 import { AUTH_HINT_SCRIPT } from "@/lib/firebase/hint";
 import { CLEAR_SCRIPT } from "@/lib/browserData";
 
@@ -69,9 +70,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       <head>
         {/* Before first paint, to avoid a flash: the rest of clearing this
             browser, when that's why the page loaded (so the others see it
-            clear); the stored theme; and whether this browser was signed in
-            (which hides "Sign in" while the session is restored). */}
-        <script dangerouslySetInnerHTML={{ __html: `${CLEAR_SCRIPT};${THEME_INIT_SCRIPT};${AUTH_HINT_SCRIPT}` }} />
+            clear); the stored theme; the Gurbani display settings (what the
+            reading pages show with each line); and whether this browser was
+            signed in (which hides "Sign in" while the session is restored). */}
+        <script dangerouslySetInnerHTML={{ __html: `${CLEAR_SCRIPT};${THEME_INIT_SCRIPT};${READING_INIT_SCRIPT};${AUTH_HINT_SCRIPT}` }} />
       </head>
       <body className="antialiased min-h-dvh flex flex-col">
         <AuthProvider>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { LineKind } from '@/lib/gurbani/shabad';
+import type { ExtraText, LineKind } from '@/lib/gurbani/shabad';
 
 // One line the way every page sets it (docs/design/pothi.md, "the tukk"): the
 // Gurmukhi, then its romanization and its meaning, each tagged with its own
@@ -13,6 +13,11 @@ import type { LineKind } from '@/lib/gurbani/shabad';
 //          lesson's examples), 'list' for search results, 'compact' inside
 //          something else (a citation).
 //   kind   a verse, or the mangal and headings above it, set smaller.
+//   extra  only on the reading pages (the Ang, a shabad, the Hukamnama): the
+//          line's other texts, all rendered and each marked with data-tukk,
+//          so the reader's display settings (lib/gurbani/reading.ts) can
+//          show or hide them in CSS. Without it, the markup is what it always
+//          was, for Learn, the translator, search results and citations.
 //
 // The Latin lines carry font-sans: on a Punjabi page the body's face leads
 // with Gurmukhi, and a transliteration or translation should still read in
@@ -28,6 +33,7 @@ export type TukkLinesProps = {
     gurmukhi: ReactNode;
     transliteration?: ReactNode;
     translation?: ReactNode;
+    extra?: ExtraText;
     kind?: LineKind;
     size?: TukkSize;
     voice?: TukkVoice;
@@ -71,14 +77,43 @@ export function tukkClasses(size: TukkSize = 'page', voice: TukkVoice = 'source'
     };
 }
 
-export function TukkLines({ gurmukhi, transliteration, translation, kind = 'verse', size = 'page', voice = 'source' }: TukkLinesProps) {
+// The reading pages' other texts: the Devanagari reads as a second
+// romanization, at the translation's size; the teeka and the Spanish as more
+// meanings, the teeka in the interface's Gurmukhi face (Tiro is for Gurbani)
+// and upright.
+function extraClasses(size: TukkSize) {
+    const l = LATIN_SIZE[size];
+    return {
+        devanagari: `font-devanagari ${l.translation} leading-relaxed text-pretty text-ink-faint`,
+        teeka: `font-punjabi ${l.translation} leading-relaxed text-pretty text-ink-muted`,
+        spanish: `font-sans ${l.translation} text-pretty italic text-ink-muted`,
+    };
+}
+
+export function TukkLines({ gurmukhi, transliteration, translation, extra, kind = 'verse', size = 'page', voice = 'source' }: TukkLinesProps) {
     const c = tukkClasses(size, voice, kind);
     const gap = voice === 'learn' ? 'mt-0.5' : size === 'compact' ? 'mt-1' : 'mt-2';
+    if (!extra) {
+        return (
+            <>
+                <p lang="pa" className={c.gurmukhi}>{gurmukhi}</p>
+                {transliteration ? <p lang="pa-Latn" className={`${gap} ${c.transliteration}`}>{transliteration}</p> : null}
+                {translation ? <p lang="en" className={`${gap} ${c.translation}`}>{translation}</p> : null}
+            </>
+        );
+    }
+    // How to read the line (the Gurmukhi, larivaar or not, then its
+    // romanization and its Devanagari), then what it means.
+    const x = extraClasses(size);
     return (
         <>
-            <p lang="pa" className={c.gurmukhi}>{gurmukhi}</p>
-            {transliteration ? <p lang="pa-Latn" className={`${gap} ${c.transliteration}`}>{transliteration}</p> : null}
-            {translation ? <p lang="en" className={`${gap} ${c.translation}`}>{translation}</p> : null}
+            <p lang="pa" data-tukk="gurmukhi" className={c.gurmukhi}>{gurmukhi}</p>
+            {extra.larivaar ? <p lang="pa" data-tukk="larivaar" className={c.gurmukhi}>{extra.larivaar}</p> : null}
+            {transliteration ? <p lang="pa-Latn" data-tukk="transliteration" className={`${gap} ${c.transliteration}`}>{transliteration}</p> : null}
+            {extra.devanagari ? <p lang="pa-Deva" data-tukk="devanagari" className={`${gap} ${x.devanagari}`}>{extra.devanagari}</p> : null}
+            {translation ? <p lang="en" data-tukk="translation" className={`${gap} ${c.translation}`}>{translation}</p> : null}
+            {extra.teeka ? <p lang="pa" data-tukk="teeka" className={`${gap} ${x.teeka}`}>{extra.teeka}</p> : null}
+            {extra.spanish ? <p lang="es" data-tukk="spanish" className={`${gap} ${x.spanish}`}>{extra.spanish}</p> : null}
         </>
     );
 }

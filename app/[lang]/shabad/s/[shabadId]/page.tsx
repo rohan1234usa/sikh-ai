@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import IntentLink from '@/app/components/IntentLink';
+import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
 import LineHighlight from '@/app/components/shabad/LineHighlight';
 import ShabadHeader from '@/app/components/shabad/ShabadHeader';
 import SourceNote from '@/app/components/shabad/SourceNote';
@@ -89,6 +90,11 @@ export default async function ShabadPage({ params }: PageProps<'/[lang]/shabad/s
               ))}
             </p>
           </header>
+
+          {/* The reading tools, at the end of the line under the header. */}
+          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-3 pt-4 md:px-10">
+            <ReadingPanel />
+          </div>
 
           <div className="py-6 md:px-10 md:py-8">
             {sections.map((section, i) => (

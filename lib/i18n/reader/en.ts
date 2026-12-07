@@ -1,0 +1,39 @@
+// The words of the reading tools on the Gurbani pages (the Ang, shabad and
+// Hukamnama pages, and Shabad Search), in English. Like Learn's (../learn),
+// they live apart from the dictionaries, which every page sends to the
+// browser: the shabad layout (app/[lang]/shabad/layout.tsx) and the Hukamnama
+// page provide them through ReaderCopyProvider
+// (app/components/gurbani/ReaderCopy.tsx), and client components read them
+// with useReaderCopy(). Server components read them with getReaderCopy()
+// (./index.ts). The i18n audit checks them with the rest of the site's
+// strings, under `reader.` Relative type imports only: the audit runs this
+// file under tsx.
+
+const reader = {
+    // The Display panel (app/components/gurbani/ReadingPanel.tsx) and its
+    // settings (lib/gurbani/reading.ts). Each note under an option names who
+    // made that text, or what it is; the Spanish's is its own language's name
+    // for itself, so the panel holds it, not these.
+    display: {
+        button: 'Display',
+        heading: 'Show with each line',
+        transliteration: 'Transliteration',
+        transliterationNote: 'In English letters',
+        english: 'English translation',
+        englishNote: 'Dr. Sant Singh Khalsa',
+        teeka: 'Punjabi teeka',
+        teekaNote: 'Prof. Sahib Singh',
+        spanish: 'Spanish translation',
+        devanagari: 'Devanagari',
+        devanagariNote: 'The line in Hindi script',
+        larivaar: 'Larivaar',
+        larivaarNote: 'The words joined, as the Granth is written',
+        size: 'Gurbani size',
+        sizes: ['Smaller', 'Normal', 'Large', 'Larger', 'Largest'],
+        reset: 'Reset',
+        kept: 'Kept in this browser only.',
+    },
+};
+
+export type ReaderCopy = typeof reader;
+export default reader;
