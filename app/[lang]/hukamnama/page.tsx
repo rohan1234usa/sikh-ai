@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { PRIMARY_BUTTON } from '@/app/components/buttons';
-import HukamnamaHeader from '@/app/components/gurbani/HukamnamaHeader';
+import HukamnamaHeader, { hukamnamaDate } from '@/app/components/gurbani/HukamnamaHeader';
 import { ReaderCopyProvider } from '@/app/components/gurbani/ReaderCopy';
 import PrintButton from '@/app/components/gurbani/PrintButton';
 import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
+import ShareImage from '@/app/components/gurbani/ShareImage';
 import Tukk from '@/app/components/gurbani/Tukk';
 import SourceNote from '@/app/components/shabad/SourceNote';
 import { fetchHukamnama } from '@/lib/gurbani/gurbaninow';
+import { fmt } from '@/lib/i18n/fmt';
 import { localePath } from '@/lib/i18n/paths';
 import { getServerT } from '@/lib/i18n/server';
 import { pageMetadata } from '@/lib/metadata';
@@ -47,6 +49,11 @@ export default async function HukamnamaPage() {
               {/* The reading tools, at the end of the line under the header. */}
               <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-2 pt-4 md:px-10 print:hidden">
                 <PrintButton />
+                <ShareImage
+                  kicker={[t.hukamnama.title, hukamnamaDate(hukamnama, lang, t), hukamnama.ang !== null && fmt(t.hukamnama.ang, { n: hukamnama.ang })].filter(Boolean).join(' · ')}
+                  credit={fmt(t.shabad.page.sourceNote, { source: 'GurbaniNow' })}
+                  fileName={`sikhai-hukamnama${hukamnama.date ? `-${hukamnama.date.year}-${hukamnama.date.month.toLowerCase()}-${hukamnama.date.day}` : ''}`}
+                />
                 <ReadingPanel />
               </div>
 

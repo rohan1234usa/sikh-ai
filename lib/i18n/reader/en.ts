@@ -14,6 +14,7 @@ const reader = {
     tools: {
         ask: 'Ask about this shabad',
         print: 'Print',
+        share: 'Share',
     },
     // The Display panel (app/components/gurbani/ReadingPanel.tsx) and its
     // settings (lib/gurbani/reading.ts). Each note under an option names who
@@ -37,6 +38,24 @@ const reader = {
         sizes: ['Smaller', 'Normal', 'Large', 'Larger', 'Largest'],
         reset: 'Reset',
         kept: 'Kept in this browser only.',
+    },
+    // Share on the shabad and Hukamnama pages
+    // (app/components/gurbani/ShareImage.tsx): one line drawn as a picture
+    // (lib/gurbani/shareCard.ts), to pass on, save or copy.
+    share: {
+        title: 'Share a line as a picture',
+        line: 'Line',
+        shows: 'The picture shows the texts this page shows. Change them under Display.',
+        preview: 'The picture',
+        preparing: 'Making the picture…',
+        failed: 'This browser couldn’t make the picture. You can still copy the link or the text.',
+        sharePicture: 'Share picture',
+        download: 'Download picture',
+        copyLink: 'Copy link',
+        copyText: 'Copy text',
+        copied: 'Copied',
+        copyFailed: 'This browser didn’t allow copying.',
+        close: 'Close',
     },
     // The contents on /shabad (app/components/gurbani/SectionContents.tsx):
     // every section of the Granth as GurbaniNow divides it

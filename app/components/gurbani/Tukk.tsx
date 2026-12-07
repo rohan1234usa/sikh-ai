@@ -16,8 +16,10 @@ import type { ExtraText, LineKind } from '@/lib/gurbani/shabad';
 //   extra  only on the reading pages (the Ang, a shabad, the Hukamnama): the
 //          line's other texts, all rendered and each marked with data-tukk,
 //          so the reader's display settings (lib/gurbani/reading.ts) can
-//          show or hide them in CSS. Without it, the markup is what it always
-//          was, for Learn, the translator, search results and citations.
+//          show or hide them in CSS, and Share (./ShareImage.tsx) can read
+//          what's showing; a heading's Gurmukhi also says its kind. Without
+//          it, the markup is what it always was, for Learn, the translator,
+//          search results and citations.
 //
 // The Latin lines carry font-sans: on a Punjabi page the body's face leads
 // with Gurmukhi, and a transliteration or translation should still read in
@@ -107,7 +109,7 @@ export function TukkLines({ gurmukhi, transliteration, translation, extra, kind 
     const x = extraClasses(size);
     return (
         <>
-            <p lang="pa" data-tukk="gurmukhi" className={c.gurmukhi}>{gurmukhi}</p>
+            <p lang="pa" data-tukk="gurmukhi" data-kind={kind === 'verse' ? undefined : kind} className={c.gurmukhi}>{gurmukhi}</p>
             {extra.larivaar ? <p lang="pa" data-tukk="larivaar" className={c.gurmukhi}>{extra.larivaar}</p> : null}
             {transliteration ? <p lang="pa-Latn" data-tukk="transliteration" className={`${gap} ${c.transliteration}`}>{transliteration}</p> : null}
             {extra.devanagari ? <p lang="pa-Deva" data-tukk="devanagari" className={`${gap} ${x.devanagari}`}>{extra.devanagari}</p> : null}

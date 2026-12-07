@@ -152,6 +152,9 @@ test('a text the line lacks is left out, not set empty', () => {
     }));
     assert.doesNotMatch(html, /data-tukk="(teeka|spanish)"/);
     assert.match(html, /data-tukk="devanagari"/);
+    // Share (ShareImage.tsx) starts on a verse, never a heading.
+    assert.match(html, /data-tukk="gurmukhi" data-kind="header"/);
+    assert.doesNotMatch(renderToStaticMarkup(createElement(TukkLines, { gurmukhi: 'ਸਤਿ ਨਾਮੁ', extra: EXTRA })), /data-kind/, 'a verse needs no mark');
 });
 
 test('without its extra texts a line is set exactly as before, so Learn, the translator and citations are untouched', () => {

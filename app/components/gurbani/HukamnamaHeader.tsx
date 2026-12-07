@@ -5,6 +5,15 @@ import type { Dictionary } from '@/lib/i18n';
 import { fmt } from '@/lib/i18n/fmt';
 import { localePath } from '@/lib/i18n/paths';
 
+// The day it was taken, as the header says it; also on Share's picture.
+// The Gurmukhi month on the Gurmukhi page; digits stay Western (site
+// convention).
+export function hukamnamaDate(hukamnama: Hukamnama, lang: Lang, t: Dictionary): string {
+    const { date } = hukamnama;
+    const month = date && ((lang === 'pa' && date.monthGurmukhi) || date.month);
+    return date && month ? fmt(t.hukamnama.dateFormat, { month, date: date.day, year: date.year }) : t.hukamnama.today;
+}
+
 // The head of today's Hukamnama, on /hukamnama (as its h1) and on the home
 // page (as an h2): the date, where it comes from, the raag in Gurmukhi, and
 // the writer and Ang. It sits on the site's one gradient, the dawn: Amrit
@@ -17,11 +26,7 @@ export default function HukamnamaHeader({ hukamnama, lang, t, level }: {
     level: 'h1' | 'h2';
 }) {
     const Heading = level;
-    const { date } = hukamnama;
-    // The Gurmukhi month on the Gurmukhi page; digits stay Western (site
-    // convention).
-    const month = date && ((lang === 'pa' && date.monthGurmukhi) || date.month);
-    const when = date && month ? fmt(t.hukamnama.dateFormat, { month, date: date.day, year: date.year }) : t.hukamnama.today;
+    const when = hukamnamaDate(hukamnama, lang, t);
     const writer = (lang === 'pa' && hukamnama.writerGurmukhi) || hukamnama.writer;
     // On /pa a writer with no Gurmukhi name falls back to English, tagged so.
     const writerLang = lang === 'pa' && !hukamnama.writerGurmukhi ? 'en' : undefined;

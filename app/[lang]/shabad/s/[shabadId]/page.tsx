@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import PrintButton from '@/app/components/gurbani/PrintButton';
 import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
+import ShareImage from '@/app/components/gurbani/ShareImage';
 import { READER_TOOL } from '@/app/components/gurbani/tools';
 import { getReaderCopy } from '@/lib/i18n/reader';
 import LineHighlight from '@/app/components/shabad/LineHighlight';
@@ -103,6 +104,11 @@ export default async function ShabadPage({ params }: PageProps<'/[lang]/shabad/s
               {getReaderCopy(lang).tools.ask}
             </Link>
             <PrintButton />
+            <ShareImage
+              kicker={`${t.shabad.granth} · ${shabadAngs(t, shabad)}`}
+              credit={fmt(t.shabad.page.sourceNote, { source: 'GurbaniNow' })}
+              fileName={`sikhai-shabad-${shabad.id}`}
+            />
             <ReadingPanel />
           </div>
 
