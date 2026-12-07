@@ -112,9 +112,8 @@ async function fetchJson(url: string): Promise<Json | null> {
     return null;
 }
 
-// What the site reads of a shabad, and no more: the legacy-font Gurmukhi,
-// larivaar, the Spanish, Punjabi and Devanagari, and the first letters are
-// left out to keep the file small.
+// What the site reads of a shabad, and no more: the legacy-font ("akhar")
+// Gurmukhi and the first letters are left out to keep the file small.
 function slimShabad(data: Json): Json {
     const pick = (v: unknown, keys: string[]) => Object.fromEntries(keys.filter(k => k in obj(v)).map(k => [k, obj(v)[k]]));
     const info = obj(data.shabadinfo);
@@ -127,12 +126,22 @@ function slimShabad(data: Json): Json {
         },
         shabad: (Array.isArray(data.shabad) ? data.shabad : []).map(item => {
             const line = obj(obj(item).line);
+            const translation = obj(line.translation);
+            const transliteration = obj(line.transliteration);
             return {
                 line: {
                     ...pick(line, ['id', 'type', 'linenum']),
                     gurmukhi: pick(line.gurmukhi, ['unicode']),
-                    translation: { english: pick(obj(obj(line.translation).english), ['default']) },
-                    transliteration: { english: pick(obj(obj(line.transliteration).english), ['text']) },
+                    larivaar: pick(line.larivaar, ['unicode']),
+                    translation: {
+                        english: pick(obj(translation.english), ['default']),
+                        punjabi: { default: pick(obj(obj(translation.punjabi).default), ['unicode']) },
+                        ...pick(translation, ['spanish']),
+                    },
+                    transliteration: {
+                        english: pick(obj(transliteration.english), ['text']),
+                        devanagari: pick(obj(transliteration.devanagari), ['text']),
+                    },
                 },
             };
         }),

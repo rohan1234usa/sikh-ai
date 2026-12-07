@@ -13,7 +13,7 @@
 // Only the Hukamnama, which changes daily, is kept for less.
 
 import { MAX_ANG, SGGS_SOURCE_ID } from './citations';
-import { assignAngs, isGurbaniId, lineKind, type Hukamnama, type Shabad, type ShabadLine } from './shabad';
+import { assignAngs, isGurbaniId, lineKind, type ExtraText, type Hukamnama, type Shabad, type ShabadLine } from './shabad';
 import { describeError, logEvent } from '../log';
 
 const BASE = 'https://api.gurbaninow.com/v2';
@@ -57,6 +57,10 @@ export type GurbaniLine = {
     isHeader: boolean;
 };
 
+// A line of the Ang page, which also shows the texts its display settings
+// can turn on. Search and the quote checker keep to GurbaniLine.
+export type AngLine = GurbaniLine & { extra: ExtraText };
+
 export type GurbaniClient = {
     fetchAng(ang: number, signal?: AbortSignal): Promise<GurbaniLine[] | null>;
     searchLines(query: string, searchtype: SearchType, results: number, signal?: AbortSignal): Promise<GurbaniLine[] | null>;
@@ -87,6 +91,21 @@ function lineText(v: Json) {
     };
 }
 
+// The other texts a line carries (see ExtraText). The Gurmukhi ones are read
+// only in Unicode: GurbaniNow also sends them in "akhar", the Latin letters of
+// the old Gurmukhi fonts, which would show as gibberish here.
+function extraText(v: Json): ExtraText {
+    const translation = obj(v.translation);
+    const spanish = translation.spanish;
+    const devanagari = obj(v.transliteration).devanagari;
+    return {
+        teeka: text(obj(obj(translation.punjabi).default).unicode),
+        spanish: text(spanish) || text(obj(spanish).default),
+        devanagari: text(devanagari) || text(obj(devanagari).text),
+        larivaar: text(obj(v.larivaar).unicode),
+    };
+}
+
 function toLine(raw: unknown, source?: GurbaniLine['source']): GurbaniLine | null {
     const v = obj(raw);
     const { gurmukhi, translation, transliteration } = lineText(v);
@@ -112,12 +131,24 @@ function toLine(raw: unknown, source?: GurbaniLine['source']): GurbaniLine | nul
 }
 
 // An Ang page carries its source once, at the top; its lines don't.
-export function parseAngPayload(data: unknown): GurbaniLine[] | null {
+function angLines<T>(data: unknown, read: (raw: Json, source: GurbaniLine['source']) => T | null): T[] | null {
     const d = obj(data);
     if (d.error === true || !Array.isArray(d.page)) return null;
     const source = toSource(d.source);
-    const lines = d.page.map(item => toLine(obj(item).line, source)).filter((l): l is GurbaniLine => l !== null);
+    const lines = d.page.map(item => read(obj(obj(item).line), source)).filter((l): l is T => l !== null);
     return lines.length > 0 ? lines : null;
+}
+
+export function parseAngPayload(data: unknown): GurbaniLine[] | null {
+    return angLines(data, toLine);
+}
+
+// The Ang page's own reading, with each line's other texts.
+export function parseAngPage(data: unknown): AngLine[] | null {
+    return angLines(data, (raw, source) => {
+        const line = toLine(raw, source);
+        return line && { ...line, extra: extraText(raw) };
+    });
 }
 
 // Search results carry their own source each. Only a shape we recognise may
@@ -152,7 +183,7 @@ function shabadLines(items: unknown[], start: number | null): { lines: ShabadLin
         const { gurmukhi, translation, transliteration } = lineText(v);
         const lineId = idText(v.id);
         if (!gurmukhi || !lineId) return;
-        lines.push({ id: lineId, kind: lineKind(v.type), gurmukhi, transliteration, translation, ang: angs[i], lineNo: lineNos[i] });
+        lines.push({ id: lineId, kind: lineKind(v.type), gurmukhi, transliteration, translation, extra: extraText(v), ang: angs[i], lineNo: lineNos[i] });
     });
     return { lines, angs };
 }

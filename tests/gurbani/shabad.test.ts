@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parseShabadPayload, type GurbaniLine } from '@/lib/gurbani/gurbaninow';
+import { parseAngPage, parseAngPayload, parseShabadPayload, type GurbaniLine } from '@/lib/gurbani/gurbaninow';
 import {
     assignAngs, groupByShabad, isGurbaniId, lineAnchor, lineKind, opening, parseShabadIdParam, shabadPath, shabadSections,
 } from '@/lib/gurbani/shabad';
@@ -139,6 +139,65 @@ test('numeric ids survive, missing pieces are empty, and junk neighbours are dro
     assert.equal(parsed.nextId, '9');
     assert.deepEqual(parsed.source, { id: 0, name: '', nameGurmukhi: '' });
     assert.equal(parsed.writer, '');
+});
+
+test("a recorded shabad's verses carry their teeka, Spanish, Devanagari and larivaar", () => {
+    for (const id of ['823', '4Z1']) {
+        const verses = shabad(id).lines.filter(l => l.kind === 'verse');
+        assert.ok(verses.length > 0);
+        for (const line of verses) {
+            assert.ok(line.extra.teeka && line.extra.spanish && line.extra.devanagari, `${id} ${line.id} has its texts`);
+            assert.equal(line.extra.larivaar, line.gurmukhi.replaceAll(' ', '\u200B'), `${id} ${line.id} larivaar`);
+        }
+    }
+});
+
+test("a line's other texts are read in Unicode only, whatever shape they come in", () => {
+    const parsed = parseShabadPayload({
+        shabadinfo: { shabadid: 'AB1', pageno: 1 },
+        shabad: [
+            {
+                line: {
+                    id: 'L1', type: 4, gurmukhi: { unicode: 'ਸਤਿ ਨਾਮੁ ॥' },
+                    // The old fonts' Latin letters, given as plain strings.
+                    translation: { punjabi: { default: 'siq nwmu' }, spanish: { default: 'Verdadero' } },
+                    transliteration: { devanagari: 'सति नामु ॥' },
+                    larivaar: 'siqnwmu',
+                },
+            },
+            {
+                line: {
+                    id: 'L2', type: 4, gurmukhi: { unicode: 'ਹੋਰ ॥' },
+                    translation: { punjabi: 7, spanish: ['x'] }, transliteration: { devanagari: { text: 9 } }, larivaar: { unicode: null },
+                },
+            },
+        ],
+    });
+    assert.ok(parsed);
+    assert.deepEqual(parsed.lines[0].extra, { teeka: '', spanish: 'Verdadero', devanagari: 'सति नामु ॥', larivaar: '' });
+    assert.deepEqual(parsed.lines[1].extra, { teeka: '', spanish: '', devanagari: '', larivaar: '' });
+});
+
+test("an Ang page's own reading carries each line's other texts; the plain one doesn't", () => {
+    const payload = {
+        source: { id: 1, english: 'Sri Guru Granth Sahib Ji', unicode: 'ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ' },
+        page: [{
+            line: {
+                id: 'L1', shabadid: 'S1', type: 4, pageno: 1, lineno: 2,
+                gurmukhi: { unicode: 'ਸਤਿ ਨਾਮੁ ॥' }, larivaar: { akhar: 'siqnwmu]', unicode: 'ਸਤਿ\u200Bਨਾਮੁ\u200B॥' },
+                translation: { english: { default: 'True Name.' }, punjabi: { default: { akhar: 'scw nwm[', unicode: 'ਸੱਚਾ ਨਾਮ।' } }, spanish: 'Nombre verdadero.' },
+                transliteration: { english: { text: 'sat naam |' }, devanagari: { text: 'सति नामु ॥' } },
+            },
+        }],
+    };
+    const [line] = parseAngPage(payload) ?? [];
+    assert.ok(line);
+    assert.equal(line.translation, 'True Name.');
+    assert.deepEqual(line.extra, { teeka: 'ਸੱਚਾ ਨਾਮ।', spanish: 'Nombre verdadero.', devanagari: 'सति नामु ॥', larivaar: 'ਸਤਿ\u200Bਨਾਮੁ\u200B॥' });
+    const [plain] = parseAngPayload(payload) ?? [];
+    assert.ok(plain);
+    assert.equal('extra' in plain, false, 'search and the quote checker keep to the English');
+    assert.equal(parseAngPage({ error: true }), null);
 });
 
 test("a shabad's address takes its id in one spelling only", () => {

@@ -33,6 +33,20 @@ test("every line keeps its kind, transliteration and translation", () => {
     assert.ok(h.lines.every(line => line.ang === 560));
 });
 
+test('every line also carries its teeka, Spanish, Devanagari and larivaar', () => {
+    const h = parseHukamnamaPayload(RECORDED);
+    assert.ok(h);
+    const [heading, first] = h.lines;
+    assert.equal(heading.extra.teeka, '', 'a heading has no teeka');
+    assert.equal(heading.extra.devanagari, 'वडहंसु महला ३ ॥');
+    assert.ok(first.extra.teeka.startsWith('ਜਿਸ ਮਨੁੱਖ ਦੀ ਜੀਭ ਪਰਮਾਤਮਾ ਦੇ ਨਾਮ'));
+    assert.equal(first.extra.spanish, 'Mi lengua es intuitivamente atraída al sabor del Señor.');
+    assert.equal(first.extra.devanagari, 'रसना हरि सादि लगी सहजि सुभाइ ॥');
+    assert.ok(h.lines.slice(1).every(line => line.extra.teeka && line.extra.spanish && line.extra.devanagari));
+    // Larivaar is the line itself with its words run together.
+    assert.ok(h.lines.every(line => line.extra.larivaar === line.gurmukhi.replaceAll(' ', '\u200B')));
+});
+
 test('a payload with nothing to show is null, and a drifted one never throws', () => {
     assert.equal(parseHukamnamaPayload(null), null);
     assert.equal(parseHukamnamaPayload({}), null);
@@ -46,4 +60,5 @@ test('a payload with nothing to show is null, and a drifted one never throws', (
     assert.equal(bare.shabadId, null);
     assert.equal(bare.ang, null);
     assert.equal(bare.lines[0].transliteration, '');
+    assert.deepEqual(bare.lines[0].extra, { teeka: '', spanish: '', devanagari: '', larivaar: '' });
 });
