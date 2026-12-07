@@ -54,7 +54,7 @@ const reader = {
         copyLink: 'Copy link',
         copyText: 'Copy text',
         copied: 'Copied',
-        copyFailed: 'This browser didn’t allow copying.',
+        copyFailed: 'This browser didn’t allow copying. Select it below and copy it yourself.',
         close: 'Close',
     },
     // The contents on /shabad (app/components/gurbani/SectionContents.tsx):

@@ -46,7 +46,7 @@ const reader: ReaderCopy = {
         copyLink: 'Link copy karo',
         copyText: 'Likhat copy karo',
         copied: 'Copy ho gia',
-        copyFailed: 'Is browser ne copy nahin karan dita.',
+        copyFailed: 'Is browser ne copy nahin karan dita. Hethaan chun ke khud copy karo.',
         close: 'Band karo',
     },
     contents: {

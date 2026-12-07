@@ -45,7 +45,7 @@ const reader: ReaderCopy = {
         copyLink: 'ਲਿੰਕ ਕਾਪੀ ਕਰੋ',
         copyText: 'ਲਿਖਤ ਕਾਪੀ ਕਰੋ',
         copied: 'ਕਾਪੀ ਹੋ ਗਿਆ',
-        copyFailed: 'ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਨੇ ਕਾਪੀ ਨਹੀਂ ਕਰਨ ਦਿੱਤਾ।',
+        copyFailed: 'ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਨੇ ਕਾਪੀ ਨਹੀਂ ਕਰਨ ਦਿੱਤਾ। ਹੇਠਾਂ ਚੁਣ ਕੇ ਖ਼ੁਦ ਕਾਪੀ ਕਰੋ।',
         close: 'ਬੰਦ ਕਰੋ',
     },
     contents: {

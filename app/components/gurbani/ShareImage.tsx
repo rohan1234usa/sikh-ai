@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownTrayIcon, CheckIcon, DocumentDuplicateIcon, LinkIcon, PhotoIcon, ShareIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '@/app/components/buttons';
-import { ERROR_TEXT } from '@/app/components/form/Field';
+import { ERROR_TEXT, INPUT } from '@/app/components/form/Field';
 import { useAnnouncer } from '@/app/components/useAnnouncer';
 import { MODAL_DIALOG, useModalDialog } from '@/app/components/useModalDialog';
 import { CARD, cardFont, defaultLine, planCard, shareText, TUKK_ROLES, type CardText } from '@/lib/gurbani/shareCard';
@@ -152,11 +152,16 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
     const chosen = lines[line];
     const [picture, setPicture] = useState<Picture | null>(null);
     const [copied, setCopied] = useState<'link' | 'text' | null>(null);
-    const [copyFailed, setCopyFailed] = useState(false);
+    // What couldn't be copied, shown in a field to copy by hand.
+    const [uncopied, setUncopied] = useState<{ what: 'link' | 'text'; value: string } | null>(null);
+    const fieldRef = useRef<HTMLTextAreaElement>(null);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const { announce, announcer } = useAnnouncer();
 
     useEffect(() => () => clearTimeout(timer.current), []);
+    useEffect(() => {
+        if (uncopied) fieldRef.current?.select();
+    }, [uncopied]);
 
     // A new picture for each line chosen; the last one's object URL let go.
     useEffect(() => {
@@ -194,13 +199,13 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
             : shareText({ texts: chosen.texts.map((x) => x.text), kicker, link: link(), credit });
         try {
             await navigator.clipboard.writeText(value);
-            setCopyFailed(false);
+            setUncopied(null);
             setCopied(what);
             announce(t.copied);
             clearTimeout(timer.current);
             timer.current = setTimeout(() => setCopied(null), 2000);
         } catch {
-            setCopyFailed(true);
+            setUncopied({ what, value });
         }
     };
 
@@ -274,7 +279,20 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
                     {copied === 'text' ? t.copied : t.copyText}
                 </button>
             </div>
-            {copyFailed && <p role="alert" className={ERROR_TEXT}>{t.copyFailed}</p>}
+            {uncopied && (
+                <div className="space-y-2">
+                    <p role="alert" className={ERROR_TEXT}>{t.copyFailed}</p>
+                    <textarea
+                        ref={fieldRef}
+                        readOnly
+                        aria-label={uncopied.what === 'link' ? t.copyLink : t.copyText}
+                        value={uncopied.value}
+                        rows={uncopied.what === 'link' ? 2 : 6}
+                        onFocus={(e) => e.target.select()}
+                        className={`${INPUT} resize-none text-sm`}
+                    />
+                </div>
+            )}
             {announcer}
         </div>
     );
