@@ -145,6 +145,33 @@ html[data-reading~='spanish'] [data-tukk='spanish'] {
   display: block;
 }
 
+/* Printing (the reading pages' Print button, or the browser's own): paper's
+   colours whatever the theme, so a night reader doesn't print a black page,
+   and each line of Gurbani kept whole across pages (break-inside-avoid on
+   the line). The site's navbar, footer and controls carry print:hidden; the
+   source's credit (SourceNote) always prints. */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --surface: #FFFFFF;
+    --surface-raised: #FFFFFF;
+    --ink: #000000;
+    --ink-muted: #333333;
+    --ink-faint: #555555;
+    --edge: #CCCCCC;
+    --edge-strong: #888888;
+    --accent-text: #8A3E06;
+    --link: #1E3F8F;
+    --rule-gold: #9A7620;
+    --dawn-sky: #FFFFFF;
+    --dawn-horizon: #FFFFFF;
+  }
+  @page {
+    margin: 1.5cm;
+  }
+}
+
 /* The Gurbani's size, as a multiple of each page's own (GURBANI_SCALES in
    lib/gurbani/reading.ts). zoom scales the line's height with its text, so
    lines never crowd. */

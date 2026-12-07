@@ -135,6 +135,53 @@ test("a whole shabad spends the shabad pages' own allowance, and anything unusab
     assert.equal(await fetchShabad('823'), null);
 });
 
+const ofShabad = (id: string, headers: Record<string, string> = {}) =>
+    shabad(new Request(`http://local/api/shabad?id=${encodeURIComponent(id)}`, { headers }));
+
+test('a shabad for the chat: where it is, its first verse, and its lines in Gurmukhi and English, kept a month', async () => {
+    const recorded = JSON.parse(readFileSync(resolve(import.meta.dirname, '../gurbani/fixtures/shabads.json'), 'utf8'));
+    upstream = async () => Response.json(recorded['shabad:823']);
+    const res = await ofShabad('823', { 'sec-fetch-site': 'same-origin' });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(Object.keys(body).sort(), ['ang', 'angEnd', 'firstVerse', 'id', 'text']);
+    assert.deepEqual([body.id, body.ang, body.angEnd], ['823', 10, 11]);
+    assert.ok(body.firstVerse.startsWith('ਸੋ ਪੁਰਖੁ'), body.firstVerse);
+    const blocks = body.text.split('\n\n');
+    assert.ok(blocks.length > 10 && blocks.every((b: string) => /[਀-੿]/.test(b.split('\n')[0])), 'each line leads with its Gurmukhi');
+    assert.ok(blocks.some((b: string) => b.split('\n').length === 2), 'and its English, where it has one');
+    assert.match(res.headers.get('cache-control') ?? '', /s-maxage=2592000/);
+    assert.deepEqual(asked, ['https://api.gurbaninow.com/v2/shabad/823']);
+});
+
+test("a shabad's id is checked, another site can't ask, and only Sri Guru Granth Sahib Ji's are answered", async () => {
+    const recorded = JSON.parse(readFileSync(resolve(import.meta.dirname, '../gurbani/fixtures/shabads.json'), 'utf8'));
+    for (const bad of ['', 'a6s', '../ang/1']) {
+        const res = await ofShabad(bad);
+        assert.equal(res.status, 400, bad);
+        assert.equal((await res.json()).code, 'invalid_query');
+        assert.equal(res.headers.get('cache-control'), 'no-store');
+    }
+    const crossSite = await ofShabad('823', { 'sec-fetch-site': 'cross-site' });
+    assert.equal(crossSite.status, 403);
+    assert.deepEqual(asked, [], 'none of these reaches GurbaniNow');
+
+    const dasam = structuredClone(recorded['shabad:823']);
+    dasam.shabadinfo.source = { id: 2, english: 'Sri Dasam Granth', unicode: 'ਸ੍ਰੀ ਦਸਮ ਗ੍ਰੰਥ' };
+    upstream = async () => Response.json(dasam);
+    const other = await ofShabad('823');
+    assert.equal(other.status, 400);
+    assert.equal(other.headers.get('cache-control'), 'no-store');
+
+    upstream = async () => new Response('database exploded at node 7', { status: 500 });
+    const down = await ofShabad('823');
+    assert.equal(down.status, 502);
+    const body = await down.json();
+    assert.equal(body.code, 'source_error');
+    assert.doesNotMatch(JSON.stringify(body), /exploded/);
+    assert.equal(down.headers.get('cache-control'), 'no-store');
+});
+
 // Last of the shabad tests: it spends this process's shabad-page allowance.
 test('made-up shabad ids stop reaching GurbaniNow once the day\'s allowance is spent', async () => {
     const { fetchShabad, meters } = await import('@/lib/gurbani/gurbaninow');

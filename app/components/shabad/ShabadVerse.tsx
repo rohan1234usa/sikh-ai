@@ -14,7 +14,7 @@ export default function ShabadVerse({ line }: {
     line: { id: string; kind: 'mangal' | 'header' | 'verse'; gurmukhi: string; transliteration: string; translation: string; extra?: ExtraText };
 }) {
     return (
-        <div id={lineAnchor(line.id)} tabIndex={-1} className={`px-3 py-4 text-center transition-colors ${LINE_TARGET_STYLE}`}>
+        <div id={lineAnchor(line.id)} tabIndex={-1} className={`px-3 py-4 text-center transition-colors break-inside-avoid ${LINE_TARGET_STYLE}`}>
             <TukkLines kind={line.kind} size="page" gurmukhi={line.gurmukhi} transliteration={line.transliteration} translation={line.translation} extra={line.extra} />
         </div>
     );

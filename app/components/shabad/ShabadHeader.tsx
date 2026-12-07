@@ -14,7 +14,7 @@ export default function ShabadHeader({ t, page, ang }: { t: Dictionary; page: 's
     // The page's heading on /shabad; elsewhere the Ang or the shabad is.
     const Title = page === 'search' ? 'h1' : 'p';
     return (
-        <div className="border-b border-edge bg-surface text-ink py-12 px-6 flex flex-col items-center">
+        <div className="border-b border-edge bg-surface text-ink py-12 px-6 flex flex-col items-center print:hidden">
             <Title className="text-3xl font-semibold mb-6 text-center">
                 {titleBefore}<span className="text-accent-text">{t.shabad.titleWord}</span>{titleAfter}
             </Title>

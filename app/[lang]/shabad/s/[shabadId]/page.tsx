@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import IntentLink from '@/app/components/IntentLink';
+import Link from 'next/link';
+import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
+import PrintButton from '@/app/components/gurbani/PrintButton';
 import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
+import { READER_TOOL } from '@/app/components/gurbani/tools';
+import { getReaderCopy } from '@/lib/i18n/reader';
 import LineHighlight from '@/app/components/shabad/LineHighlight';
 import ShabadHeader from '@/app/components/shabad/ShabadHeader';
 import SourceNote from '@/app/components/shabad/SourceNote';
@@ -92,7 +97,12 @@ export default async function ShabadPage({ params }: PageProps<'/[lang]/shabad/s
           </header>
 
           {/* The reading tools, at the end of the line under the header. */}
-          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-3 pt-4 md:px-10">
+          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-3 pt-4 md:px-10 print:hidden">
+            <Link href={to(`/chat?context=shabad&id=${shabad.id}`)} className={READER_TOOL}>
+              <ChatBubbleLeftRightIcon className="w-4 h-4" aria-hidden="true" />
+              {getReaderCopy(lang).tools.ask}
+            </Link>
+            <PrintButton />
             <ReadingPanel />
           </div>
 
@@ -117,7 +127,7 @@ export default async function ShabadPage({ params }: PageProps<'/[lang]/shabad/s
 
           <footer className="space-y-4 border-t border-edge pt-6">
             {(previousId || nextId) && (
-              <nav aria-label={t.shabad.page.navAria} className="flex justify-between gap-4 text-sm font-semibold">
+              <nav aria-label={t.shabad.page.navAria} className="flex justify-between gap-4 text-sm font-semibold print:hidden">
                 {previousId ? (
                   <IntentLink rel="prev" href={to(shabadPath(previousId))} className="text-link hover:underline">
                     ← {t.shabad.page.previous}

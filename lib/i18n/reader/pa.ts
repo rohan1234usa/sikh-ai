@@ -9,6 +9,10 @@
 import type { ReaderCopy } from './en';
 
 const reader: ReaderCopy = {
+    tools: {
+        ask: 'ਇਸ ਸ਼ਬਦ ਬਾਰੇ ਪੁੱਛੋ',
+        print: 'ਪ੍ਰਿੰਟ ਕਰੋ',
+    },
     display: {
         button: 'ਦਿੱਖ',
         heading: 'ਹਰ ਪੰਕਤੀ ਨਾਲ ਵਿਖਾਓ',

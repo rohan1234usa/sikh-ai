@@ -83,3 +83,19 @@ export function shabadStructuredData(lang: Lang, t: Dictionary, shabad: Shabad, 
 // Structured data as a script's text: escaped so a line of text can never
 // close the script tag.
 export const jsonLdText = (data: object): string => JSON.stringify(data).replace(/</g, '\\u003c');
+
+// What the chat reads of a shabad (/api/shabad?id=, for "Ask about this
+// shabad"; app/components/chat/deepLink.ts): where it is, its first verse
+// for the title, and each line's Gurmukhi and English, as the chat reads an
+// Ang's.
+export type ShabadForChat = { id: string; ang: number | null; angEnd: number | null; firstVerse: string; text: string };
+
+export function shabadForChat(shabad: Shabad): ShabadForChat {
+    return {
+        id: shabad.id,
+        ang: shabad.ang,
+        angEnd: shabad.angEnd,
+        firstVerse: firstVerse(shabad),
+        text: shabad.lines.map((line) => [line.gurmukhi, line.translation].filter(Boolean).join('\n')).join('\n\n'),
+    };
+}

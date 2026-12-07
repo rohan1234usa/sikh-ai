@@ -4,6 +4,7 @@ import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { PRIMARY_BUTTON } from '@/app/components/buttons';
 import HukamnamaHeader from '@/app/components/gurbani/HukamnamaHeader';
 import { ReaderCopyProvider } from '@/app/components/gurbani/ReaderCopy';
+import PrintButton from '@/app/components/gurbani/PrintButton';
 import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
 import Tukk from '@/app/components/gurbani/Tukk';
 import SourceNote from '@/app/components/shabad/SourceNote';
@@ -44,7 +45,8 @@ export default async function HukamnamaPage() {
               <HukamnamaHeader hukamnama={hukamnama} lang={lang} t={t} level="h1" />
 
               {/* The reading tools, at the end of the line under the header. */}
-              <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-2 pt-4 md:px-10">
+              <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-2 pt-4 md:px-10 print:hidden">
+                <PrintButton />
                 <ReadingPanel />
               </div>
 
@@ -61,12 +63,13 @@ export default async function HukamnamaPage() {
                     transliteration={line.transliteration}
                     translation={line.translation}
                     extra={line.extra}
+                    className="break-inside-avoid"
                   />
                 ))}
               </div>
 
               <footer className="space-y-6 border-t border-edge pt-8 text-center">
-                <Link href={localePath(lang, '/chat?context=hukamnama')} className={PRIMARY_BUTTON}>
+                <Link href={localePath(lang, '/chat?context=hukamnama')} className={`${PRIMARY_BUTTON} print:hidden`}>
                   <ChatBubbleLeftRightIcon className="w-5 h-5" aria-hidden="true" />
                   {t.hukamnama.discussCta}
                 </Link>

@@ -1,17 +1,44 @@
 import { NextResponse } from 'next/server';
-import { MAX_ANG } from '@/lib/gurbani/citations';
-import { fetchAngPayload } from '@/lib/gurbani/gurbaninow';
+import { refuseCrossSite } from '@/lib/api/guard';
+import { MAX_ANG, SGGS_SOURCE_ID } from '@/lib/gurbani/citations';
+import { fetchAngPayload, fetchShabad } from '@/lib/gurbani/gurbaninow';
+import { isGurbaniId } from '@/lib/gurbani/shabad';
+import { shabadForChat as forChat } from '@/lib/gurbani/shabadPage';
 import { withRequestLog } from '@/lib/log';
 
-// One Ang from GurbaniNow, passed through as-is for the chat's links to an
-// Ang. An Ang's text never changes, so a good answer is cached for a month at
-// the CDN (Vercel empties that cache on every deploy) and for a day in the
-// browser. Errors are never cached.
-const ANG_CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400';
+// For the chat's links to Gurbani: one Ang from GurbaniNow, passed through
+// as-is (?query=N), or one shabad, its lines as the chat reads them
+// (?id=XYZ, "Ask about this shabad"). Their text never changes, so a good
+// answer is cached for a month at the CDN (Vercel empties that cache on
+// every deploy) and for a day in the browser. Errors are never cached.
+const GURBANI_CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
+async function shabadForChat(request: Request, id: string) {
+  // A shabad GurbaniNow doesn't know is asked for afresh each time (its
+  // error is never cached), on the shabad pages' allowance: another site's
+  // page can't spend it (lib/api/guard.ts).
+  const refused = refuseCrossSite(request);
+  if (refused) return refused;
+  if (!isGurbaniId(id)) {
+    return NextResponse.json({ error: 'Not a shabad id', code: 'invalid_query' }, { status: 400, headers: NO_STORE });
+  }
+  const shabad = await fetchShabad(id);
+  if (!shabad) {
+    return NextResponse.json({ error: 'Could not reach the Gurbani source', code: 'source_error' }, { status: 502, headers: NO_STORE });
+  }
+  // Sri Guru Granth Sahib Ji only, as on the shabad pages.
+  if (shabad.source.id !== SGGS_SOURCE_ID) {
+    return NextResponse.json({ error: 'Not in Sri Guru Granth Sahib Ji', code: 'invalid_query' }, { status: 400, headers: NO_STORE });
+  }
+  return NextResponse.json(forChat(shabad), { headers: { 'Cache-Control': GURBANI_CACHE } });
+}
+
 async function handleGet(request: Request) {
-  const query = new URL(request.url).searchParams.get('query');
+  const params = new URL(request.url).searchParams;
+  const id = params.get('id');
+  if (id !== null) return shabadForChat(request, id.trim());
+  const query = params.get('query');
 
   // The `code` field lets clients render a translated message; the English
   // `error` string stays for logs and older clients.
@@ -35,7 +62,7 @@ async function handleGet(request: Request) {
       { status: 502, headers: NO_STORE },
     );
   }
-  return NextResponse.json(data, { headers: { 'Cache-Control': ANG_CACHE } });
+  return NextResponse.json(data, { headers: { 'Cache-Control': GURBANI_CACHE } });
 }
 
 export const GET = withRequestLog('/api/shabad', handleGet);

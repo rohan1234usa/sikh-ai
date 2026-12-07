@@ -10,6 +10,10 @@
 import type { ReaderCopy } from './en';
 
 const reader: ReaderCopy = {
+    tools: {
+        ask: 'Is shabad baare puchho',
+        print: 'Print karo',
+    },
     display: {
         button: 'Dikh',
         heading: 'Har pankti naal vikhao',

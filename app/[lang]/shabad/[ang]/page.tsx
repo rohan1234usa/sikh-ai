@@ -8,7 +8,9 @@ import LineHighlight from '@/app/components/shabad/LineHighlight';
 import ShabadHeader from '@/app/components/shabad/ShabadHeader';
 import SourceNote from '@/app/components/shabad/SourceNote';
 import { LINE_TARGET_STYLE } from '@/app/components/shabad/ShabadVerse';
+import PrintButton from '@/app/components/gurbani/PrintButton';
 import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
+import { READER_TOOL } from '@/app/components/gurbani/tools';
 import { TukkLines } from '@/app/components/gurbani/Tukk';
 import { SourceUnavailable } from '@/lib/errors/unavailable';
 import { parseAngParam } from '@/lib/gurbani/ang';
@@ -100,16 +102,14 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
       <ShabadHeader t={t} page="ang" ang={ang} />
 
       <div className="max-w-4xl mx-auto w-full p-6 flex-1 space-y-6">
-        <div className="flex flex-wrap items-center gap-2 mb-4 pb-2 border-b border-edge">
-          <BookOpenIcon className="w-5 h-5 text-accent-text" aria-hidden="true" />
-          <h1 className="text-ink font-bold">{angTitle(t, ang)}</h1>
-          <Link
-            href={to(`/chat?context=shabad&ang=${ang}`)}
-            className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline"
-          >
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4 pb-2 border-b border-edge">
+          <BookOpenIcon className="-me-3 w-5 h-5 text-accent-text" aria-hidden="true" />
+          <h1 className="me-auto text-ink font-bold">{angTitle(t, ang)}</h1>
+          <Link href={to(`/chat?context=shabad&ang=${ang}`)} className={READER_TOOL}>
             <ChatBubbleLeftRightIcon className="w-4 h-4" aria-hidden="true" />
             {t.shabad.askAboutAng}
           </Link>
+          <PrintButton />
           <ReadingPanel />
         </div>
 
@@ -134,7 +134,7 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
                   key={line.id}
                   id={lineAnchor(line.id)}
                   tabIndex={-1}
-                  className={`border-b border-edge px-3 py-6 text-center transition-colors ${LINE_TARGET_STYLE}`}
+                  className={`border-b border-edge px-3 py-6 text-center transition-colors break-inside-avoid ${LINE_TARGET_STYLE}`}
                 >
                   <TukkLines
                     kind={line.isHeader ? 'header' : 'verse'}
@@ -155,7 +155,7 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
           );
         })}
 
-        <div className="flex justify-between gap-4 pt-2 text-sm font-semibold">
+        <div className="flex justify-between gap-4 pt-2 text-sm font-semibold print:hidden">
           {ang > 1 ? (
             <Link rel="prev" href={to(`/shabad/${ang - 1}`)} className="text-link hover:underline">
               ← {fmt(t.shabad.angLabel, { n: ang - 1 })}

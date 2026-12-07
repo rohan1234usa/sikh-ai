@@ -10,6 +10,11 @@
 // file under tsx.
 
 const reader = {
+    // The tools on the Ang, shabad and Hukamnama pages, beside Display.
+    tools: {
+        ask: 'Ask about this shabad',
+        print: 'Print',
+    },
     // The Display panel (app/components/gurbani/ReadingPanel.tsx) and its
     // settings (lib/gurbani/reading.ts). Each note under an option names who
     // made that text, or what it is; the Spanish's is its own language's name

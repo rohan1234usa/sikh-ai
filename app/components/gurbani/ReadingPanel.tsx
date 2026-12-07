@@ -7,6 +7,7 @@ import {
     subscribeReading, watchReading, type Reading, type ReadingSwitch,
 } from '@/lib/gurbani/reading';
 import { useReaderCopy } from './ReaderCopy';
+import { READER_TOOL } from './tools';
 
 // The server, and the page while it hydrates, can't know the settings: until
 // they're read, each switch keeps its place without claiming either state.
@@ -66,7 +67,7 @@ export default function ReadingPanel() {
 
     return (
         <details ref={detailsRef} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative print:hidden">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-link hover:underline [&::-webkit-details-marker]:hidden">
+            <summary className={`${READER_TOOL} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                 <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
                 {t.button}
             </summary>
