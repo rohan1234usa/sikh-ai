@@ -52,6 +52,18 @@ test("larivaar's run-together line breaks between letters, never inside one", ()
     assert.equal(lines.join('').replace(/ /g, ''), larivaar.replace(/ /g, ''));
 });
 
+test("larivaar breaks at its hidden word breaks when its words fit", () => {
+    const words = ['ਆਪਣੇ', 'ਸਤਗੁਰ', 'ਵਿਟਹੁ', 'ਸਦਾ', 'ਬਲਿਹਾਰੀ', '॥੧॥'];
+    const larivaar = words.join('\u200B');
+    const lines = wrapText(larivaar, 300, at(40));
+    assert.ok(lines.length > 1);
+    // Every line is whole words, joined as they were.
+    const pieces = lines.flatMap((l) => l.split('\u200B').filter(Boolean));
+    assert.deepEqual(pieces, words);
+    for (const line of lines) assert.ok(at(40)(line) <= 300, line);
+    assert.match(lines.at(-1) ?? '', /ਬਲਿਹਾਰੀ\u200B॥੧॥$/u, 'the verse number rides with its word');
+});
+
 test('balanced lines are as few as the full width needs, and more even', () => {
     const width = 600;
     const full = wrapText(RAHAO, width, at(40));

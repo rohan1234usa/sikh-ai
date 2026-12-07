@@ -102,13 +102,23 @@ export function wrapText(text: string, width: number, measure: (s: string) => nu
             current = word;
             continue;
         }
-        for (const letter of letters(word)) {
-            const next = current + letter;
-            if (current && measure(next) > width) {
-                lines.push(current);
-                current = letter;
-            } else {
-                current = next;
+        // Larivaar joins its words with zero-width spaces: it breaks there
+        // first (a danda still riding with its word), and between letters
+        // only within a word still too wide.
+        const units: string[] = [];
+        for (const unit of word.split(/(?<=\u200B)/u)) {
+            if (units.length && RIDES_ALONG.test(unit.replace(/\u200B/gu, ''))) units[units.length - 1] += unit;
+            else units.push(unit);
+        }
+        for (const unit of units) {
+            for (const part of measure(unit) <= width ? [unit] : letters(unit)) {
+                const next = current + part;
+                if (current && measure(next) > width) {
+                    lines.push(current);
+                    current = part;
+                } else {
+                    current = next;
+                }
             }
         }
     }
