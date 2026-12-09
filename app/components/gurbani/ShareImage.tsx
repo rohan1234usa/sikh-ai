@@ -8,6 +8,7 @@ import { useAnnouncer } from '@/app/components/useAnnouncer';
 import { MODAL_DIALOG, useModalDialog } from '@/app/components/useModalDialog';
 import { CARD, cardFont, defaultLine, planCard, shareText, TUKK_ROLES, type CardText } from '@/lib/gurbani/shareCard';
 import { opening } from '@/lib/gurbani/shabad';
+import type { ReaderCopy } from '@/lib/i18n/reader';
 import { SITE_URL } from '@/lib/metadata';
 import { useReaderCopy } from './ReaderCopy';
 import { READER_TOOL } from './tools';
@@ -25,7 +26,8 @@ import { READER_TOOL } from './tools';
 // made as soon as a line is chosen, and the Share button hands over a file
 // that's already there.
 
-type PageLine = { anchor: string; heading: boolean; gurmukhi: string; texts: CardText[] };
+// shown: the data-tukk name of each text drawn, for the credit.
+type PageLine = { anchor: string; heading: boolean; gurmukhi: string; texts: CardText[]; shown: string[] };
 
 // Each line of the article: its box (a shabad's lines carry their #line-…
 // anchor), its kind, and its texts that are showing, in page order.
@@ -33,19 +35,37 @@ function readLines(article: Element): PageLine[] {
     return [...article.querySelectorAll<HTMLElement>('[data-tukk="gurmukhi"]')].flatMap((gurmukhi) => {
         const box = gurmukhi.parentElement;
         if (!box) return [];
-        const texts = [...box.querySelectorAll<HTMLElement>('[data-tukk]')].flatMap((el): CardText[] => {
-            const role = TUKK_ROLES[el.dataset.tukk ?? ''];
-            const text = el.textContent?.trim() ?? '';
-            const style = getComputedStyle(el);
-            if (!role || !text || style.display === 'none') return [];
-            return [{ text, role, family: style.fontFamily, italic: style.fontStyle === 'italic' }];
+        const shown = [...box.querySelectorAll<HTMLElement>('[data-tukk]')].filter((el) => {
+            const tukk = el.dataset.tukk ?? '';
+            return tukk in TUKK_ROLES && el.textContent?.trim() && getComputedStyle(el).display !== 'none';
         });
-        if (!texts.length) return [];
-        return [{ anchor: box.id, heading: gurmukhi.dataset.kind !== undefined, gurmukhi: gurmukhi.textContent?.trim() ?? '', texts }];
+        if (!shown.length) return [];
+        const texts = shown.map((el): CardText => {
+            const style = getComputedStyle(el);
+            return { text: el.textContent!.trim(), role: TUKK_ROLES[el.dataset.tukk!], family: style.fontFamily, italic: style.fontStyle === 'italic' };
+        });
+        return [{
+            anchor: box.id,
+            heading: gurmukhi.dataset.kind !== undefined,
+            gurmukhi: gurmukhi.textContent?.trim() ?? '',
+            texts,
+            shown: shown.map((el) => el.dataset.tukk!),
+        }];
     });
 }
 
 const SITE = `SikhAI · ${new URL(SITE_URL).host}`;
+
+// The credit drawn on a line's picture: GurbaniNow's, then the translators of
+// the meanings it shows, named as the Display panel names them. The
+// Spanish's translator isn't known, so GurbaniNow's credit stands for it.
+function creditFor(shown: string[], credit: string, d: ReaderCopy['display']): string {
+    const makers = [
+        shown.includes('translation') && `${d.english}: ${d.englishNote}`,
+        shown.includes('teeka') && `${d.teeka}: ${d.teekaNote}`,
+    ].filter(Boolean);
+    return makers.length ? `${credit} ${makers.join(' · ')}` : credit;
+}
 
 // The picture, as a PNG. A canvas draws with whatever faces have loaded, so
 // each is loaded first, for the very letters it will draw (the Devanagari,
@@ -148,8 +168,10 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
     fileName: string;
     onClose: () => void;
 }) {
-    const t = useReaderCopy().share;
+    const copyOf = useReaderCopy();
+    const t = copyOf.share;
     const chosen = lines[line];
+    const lineCredit = creditFor(chosen.shown, credit, copyOf.display);
     const [picture, setPicture] = useState<Picture | null>(null);
     const [copied, setCopied] = useState<'link' | 'text' | null>(null);
     // What couldn't be copied, shown in a field to copy by hand.
@@ -167,7 +189,7 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
     useEffect(() => {
         let live = true;
         let url = '';
-        drawPicture(chosen.texts, kicker, credit).then((blob) => {
+        drawPicture(chosen.texts, kicker, lineCredit).then((blob) => {
             if (!live) return;
             url = URL.createObjectURL(blob);
             const file = new File([blob], `${fileName}.png`, { type: 'image/png' });
@@ -180,7 +202,7 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
             live = false;
             if (url) URL.revokeObjectURL(url);
         };
-    }, [chosen, line, kicker, credit, fileName]);
+    }, [chosen, line, kicker, lineCredit, fileName]);
 
     // Until this line's picture is made, the last one isn't shown.
     const current = picture?.line === line ? picture : null;
@@ -196,7 +218,7 @@ function ShareBody({ lines, line, onLine, kicker, credit, fileName, onClose }: {
     const copy = async (what: 'link' | 'text') => {
         const value = what === 'link'
             ? link()
-            : shareText({ texts: chosen.texts.map((x) => x.text), kicker, link: link(), credit });
+            : shareText({ texts: chosen.texts.map((x) => x.text), kicker, link: link(), credit: lineCredit });
         try {
             await navigator.clipboard.writeText(value);
             setUncopied(null);
