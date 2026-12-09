@@ -74,8 +74,9 @@ Three faces, each with a job, so nothing ever needs a bold its font doesn't have
 - **Newsreader** sets running Latin, headings and the interface. It is variable in weight, from 200 to 800, with an italic, so headings and buttons get real bolds. It's loaded without its optical-size axis, which would more than double its files.
 - **Noto Serif Gurmukhi** sets Gurmukhi interface text, which is the whole interface under `/pa`. It is variable from weight 100 to 900, so Punjabi headings, buttons and labels keep their weight too.
 - **Geist Mono** stays for inline code in chat replies.
+- **Tiro Devanagari Hindi** sets Gurbani in Devanagari on the reading pages, through the `font-devanagari` utility. It is Tiro's own Devanagari, with the same single weight. Like Geist Mono it isn't preloaded: a browser fetches it only once a reader turns Devanagari on under Display.
 
-All three come through `next/font/google`, which serves the files from the site itself. The Content Security Policy's `font-src 'self'` needs no new host.
+All of them come through `next/font/google`, which serves the files from the site itself. The Content Security Policy's `font-src 'self'` needs no new host.
 
 The study sets running Latin in Tiro as well. This spec moves it to Newsreader because Tiro has no bold: the site has 252 `font-bold` and `font-semibold` uses, and a browser fakes a missing bold by smearing the glyphs. Under `/pa` every one of them is Gurmukhi, which is why the interface's Gurmukhi gets its own variable face.
 
@@ -86,14 +87,15 @@ Tiro is applied only where Gurbani is read, through the `font-gurmukhi` utility.
 - `app/components/shabad/VerseResultCard.tsx`;
 - `app/components/learn/Quiz.tsx`, for a Gurmukhi answer choice (`font-semibold`).
 
-Setting `font-synthesis-weight: none` on the `font-gurmukhi` utility stops any bold that slips through from being faked. Don't set it on the whole page: under `/pa` it would turn every Punjabi heading to regular weight.
+Setting `font-synthesis-weight: none` on the `font-gurmukhi` and `font-devanagari` utilities stops any bold that slips through from being faked. Don't set it on the whole page: under `/pa` it would turn every Punjabi heading to regular weight.
 
 ## System
 
 - **Rules, not cards.** Hairline rules, margins and a folio header do the structuring. Corners are square, with no shadows.
 - **One ornament.** A gold and kesri border band, after illuminated birs, along the foot of the header. It's painted over a solid gold border, so a rule remains where forced colours drop backgrounds, and it sits inside the header's 4rem.
 - **Three voices.** Source (Gurbani from GurbaniNow), SikhAI, and you each get their own register. Gurbani quoted inside a reply is set like Source, never like the AI's prose.
-- **The tukk.** The Gurmukhi, transliteration and translation are one unit wherever they appear. It is built once.
+- **The tukk.** The Gurmukhi, transliteration and translation are one unit wherever they appear. It is built once. On the reading pages (an Ang, a shabad and the Hukamnama) it also carries the larivaar, the Devanagari, Prof. Sahib Singh's teeka and the Spanish. Each text is marked with `data-tukk`, and the reader's Display settings show or hide it in CSS. The page's Print and Share draw on the same marks, so they show what the page shows.
+- **Print is paper.** The reading pages print in paper's colours whatever the theme, keep each line whole across pages, and drop the site's navbar, footer and controls. GurbaniNow's credit always prints, and Share's picture carries it too.
 - **Chat is a transcript.** Your line hangs on a kesri rule under "You". An answer is always labelled SikhAI, whatever lens it was asked through: the lens, which may be a Guru's name, is a setting said after the name, never the speaker. Quoted Gurbani is indented on a gold rule. The Gurbani check becomes numbered notes.
 - **Motion is slight.** Nothing makes an entrance, and nothing floats, bounces or glows. Controls ease between states (a colour, a switch's knob, a disclosure's arrow, the actions that appear on hover), and placeholders pulse while something loads. The reduced-motion rule still zeroes every duration.
 
