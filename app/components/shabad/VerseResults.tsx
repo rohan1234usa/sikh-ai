@@ -6,7 +6,7 @@ import {
     canonicalQuery, classifyQuery, isSearchable, sanitizeVerseSearch, SEARCH_EXAMPLES, type VerseSearchResponse,
 } from '@/lib/gurbani/query';
 import { sectionById, writerById } from '@/lib/gurbani/catalog';
-import { angSpan, type SearchFilters } from '@/lib/gurbani/filters';
+import { angSpan, matchApplies, type SearchFilters } from '@/lib/gurbani/filters';
 import type { Dictionary } from '@/lib/i18n';
 import type { Lang } from '@/lib/i18n/config';
 import type { ReaderCopy } from '@/lib/i18n/reader';
@@ -101,7 +101,13 @@ export default function VerseResults() {
     // Another reading of the text replaces a chosen match; the rest stay.
     const searchAs = (as: 'words' | 'letters') => url && showSearch(to('/shabad'), { q: url.q, as, filters: { ...url.filters, match: undefined } });
     const clearFilters = () => url && showSearch(to('/shabad'), { q: url.q, as: url.as });
-    const filtered = url?.filters ? describeFilters(url.filters, lang, t, copy) : [];
+    // A chosen match that can't apply to this text isn't named: the search
+    // made its own plan (a shared link, say, with English letters and m=phrase).
+    const match = url?.filters?.match;
+    const shownFilters = url?.filters && match && query && !matchApplies(match, query.kind)
+        ? { ...url.filters, match: undefined }
+        : url?.filters;
+    const filtered = shownFilters ? describeFilters(shownFilters, lang, t, copy) : [];
 
     // Before the page knows its address, and on its way to an Ang.
     if (!url || ang !== null) return null;

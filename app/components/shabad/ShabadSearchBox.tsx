@@ -4,7 +4,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { filterCount } from '@/lib/gurbani/filters';
+import { filterCount, matchApplies } from '@/lib/gurbani/filters';
 import { alternativesOf, classifyQuery, MAX_QUERY_CHARS, type InvalidReason, type SearchAs } from '@/lib/gurbani/query';
 import type { Dictionary } from '@/lib/i18n';
 import { useLocalePath, useT } from '../../context/LanguageContext';
@@ -65,8 +65,15 @@ export default function ShabadSearchBox({ initial, inline }: { initial?: string;
 
     const search = (q: string, as?: SearchAs) => {
         setProblem(null);
-        if (inline) showSearch(to('/shabad'), { q, as, filters: filtersOf(filterDraft) });
-        else router.push(to(`/shabad${searchString({ q, as })}`));
+        if (inline) {
+            const filters = filtersOf(filterDraft);
+            // A match chosen for other text (words in order, kept from a
+            // Gurmukhi search, and now English letters) isn't sent: the
+            // search would make its own plan while the results named it. A
+            // chosen match reads the text as the search would on its own.
+            if (filters.match && !matchApplies(filters.match, classifyQuery(q).kind)) filters.match = undefined;
+            showSearch(to('/shabad'), { q, as, filters });
+        } else router.push(to(`/shabad${searchString({ q, as })}`));
         // On a phone, the keyboard would cover the results.
         if (window.matchMedia('(pointer: coarse)').matches && document.activeElement instanceof HTMLElement) document.activeElement.blur();
     };
@@ -74,7 +81,11 @@ export default function ShabadSearchBox({ initial, inline }: { initial?: string;
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const q = value.replace(/\s+/g, ' ').trim();
-        if (!q) return;
+        // Nothing typed (Apply, say, with only filters chosen): say what to type.
+        if (!q) {
+            setProblem({ text: t.shabad.invalid.noLetters, q, offer: null });
+            return;
+        }
         const query = classifyQuery(q);
         if (query.kind === 'ang') {
             setProblem(null);

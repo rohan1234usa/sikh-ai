@@ -14,7 +14,7 @@
 
 import { sectionById, writerById } from './catalog';
 import { SGGS_SOURCE_ID } from './citations';
-import { angSpan, hasSpan, needsGurmukhiWords, upstreamFilter, type SearchFilters, type SearchMatch } from './filters';
+import { angSpan, hasSpan, matchApplies, needsGurmukhiWords, upstreamFilter, type SearchFilters, type SearchMatch } from './filters';
 import { SEARCH_TYPES, type GurbaniClient, type GurbaniLine, type SearchType } from './gurbaninow';
 import { firstLetters } from './gurmukhi';
 import type { MatchKind, SearchableQuery, VerseHit } from './query';
@@ -109,8 +109,8 @@ function dedupe(lookups: Lookup[]): Lookup[] {
 // start), or of the stretch the search would pick (anywhere).
 function chosenPlan(query: SearchableQuery, match: SearchMatch): Lookup[][] | null {
     const gurmukhiKeys = () => lineKeys(withoutGurmukhiRahao(query.kind === 'gurmukhi' ? query.words : []).join(' '));
+    if (!matchApplies(match, query.kind)) return null;
     if (needsGurmukhiWords(match)) {
-        if (query.kind !== 'gurmukhi') return null;
         const folded = gurmukhiKeys().folded;
         const words = match === 'phrase' ? folded : [...new Set(folded)];
         const type = match === 'phrase' ? SEARCH_TYPES.phrase : SEARCH_TYPES.allWords;

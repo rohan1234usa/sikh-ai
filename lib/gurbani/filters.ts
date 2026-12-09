@@ -26,6 +26,13 @@ export const SEARCH_MATCHES: readonly SearchMatch[] = ['phrase', 'all', 'start',
 // The two that read Gurmukhi words; the first letters work on anything.
 export const needsGurmukhiWords = (match: SearchMatch | undefined): boolean => match === 'phrase' || match === 'all';
 
+// Whether a chosen match applies to a search, by how the search reads its
+// text (lib/gurbani/query.ts, classifyQuery): words in order, or all of
+// them, only to Gurmukhi words. Where it doesn't, the search makes its own
+// plan (lib/gurbani/search.ts), so the box doesn't send it and the results
+// don't name it.
+export const matchApplies = (match: SearchMatch, kind: string): boolean => !needsGurmukhiWords(match) || kind === 'gurmukhi';
+
 export type SearchFilters = {
     writer?: number; // a WRITERS id
     raag?: number;   // a SECTIONS id

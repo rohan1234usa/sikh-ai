@@ -7,10 +7,12 @@ import assert from 'node:assert/strict';
 import { draftOf, filtersOf } from '@/app/components/shabad/filterDraft';
 import { readSearch, searchString } from '@/app/components/shabad/useSearchQuery';
 import {
-    filterCount, filterEntries, hasFilters, isSectionId, isWriterId, readFilters, upstreamFilter, type SearchFilters,
+    filterCount, filterEntries, hasFilters, isSectionId, isWriterId, matchApplies, readFilters, upstreamFilter, type SearchFilters,
 } from '@/lib/gurbani/filters';
 import { SECTIONS, WRITERS } from '@/lib/gurbani/catalog';
-import { keepsLine } from '@/lib/gurbani/search';
+import { keepsLine, planSearch } from '@/lib/gurbani/search';
+import { classifyQuery, isSearchable } from '@/lib/gurbani/query';
+import { SEARCH_MATCHES } from '@/lib/gurbani/filters';
 
 const read = (query: string) => {
     const params = new URLSearchParams(query);
@@ -86,4 +88,19 @@ test('the filters form reads its fields the way the search does', () => {
     assert.deepEqual(filtersOf(draftOf(filters)), filters);
     assert.deepEqual(draftOf(), { w: '', r: '', from: '', to: '', m: '' });
     assert.deepEqual(filtersOf({ w: '5', r: '', from: '400', to: '300', m: '' }), { writer: 5, from: 300, to: 400 });
+});
+
+test('a chosen match applies exactly where the search plans it, so the box and the results say no more than it did', () => {
+    for (const q of ['ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ', 'ਸਨਕਪ', 'sat naam kartaa purakh', 'snkp']) {
+        const query = classifyQuery(q);
+        assert.ok(isSearchable(query), q);
+        for (const match of SEARCH_MATCHES) {
+            const planned = planSearch(query, match);
+            const own = planSearch(query);
+            const chosen = planned.flat().length > 0 && JSON.stringify(planned) !== JSON.stringify(own);
+            assert.equal(matchApplies(match, query.kind), chosen, `${q} ${match}`);
+        }
+    }
+    assert.equal(matchApplies('phrase', 'roman'), false);
+    assert.equal(matchApplies('start', 'roman'), true);
 });
