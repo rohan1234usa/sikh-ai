@@ -4,26 +4,11 @@ import { useId } from 'react';
 import { FunnelIcon } from '@heroicons/react/24/outline';
 import { SECTIONS, WRITERS, type SectionGroup, type WriterGroup } from '@/lib/gurbani/catalog';
 import { MAX_ANG } from '@/lib/gurbani/citations';
-import { needsGurmukhiWords, readFilters, type SearchFilters as Filters, type SearchMatch } from '@/lib/gurbani/filters';
+import { needsGurmukhiWords, type SearchMatch } from '@/lib/gurbani/filters';
 import { useLanguage } from '../../context/LanguageContext';
 import { SECONDARY_BUTTON } from '../buttons';
 import { useReaderCopy } from '../gurbani/ReaderCopy';
-
-// The filters as the form holds them while they're chosen: each field's
-// text, named as the address names it, so the form also works without
-// JavaScript (GET /shabad?q=…&w=…). filtersOf reads them the way
-// /api/shabad/search does.
-export type FilterDraft = Record<'w' | 'r' | 'from' | 'to' | 'm', string>;
-
-export const draftOf = (filters: Filters = {}): FilterDraft => ({
-    w: filters.writer?.toString() ?? '',
-    r: filters.raag?.toString() ?? '',
-    from: filters.from?.toString() ?? '',
-    to: filters.to?.toString() ?? '',
-    m: filters.match ?? '',
-});
-
-export const filtersOf = (draft: FilterDraft): Filters => readFilters((name) => draft[name as keyof FilterDraft] ?? null);
+import type { FilterDraft } from './filterDraft';
 
 const WRITER_GROUPS: readonly WriterGroup[] = ['guru', 'bhagat', 'bhatt', 'other'];
 const SECTION_GROUPS: readonly SectionGroup[] = ['opening', 'raag', 'closing'];
@@ -35,7 +20,9 @@ const FIELD = 'mt-1 w-full rounded-lg border border-edge-strong bg-surface px-3 
 // (lib/gurbani/catalog.ts), a span of Angs, and how to match what was
 // typed. Closed until opened, or while filters are on. Words in order, or
 // all of them, can't be searched in English letters, so those two wait for
-// Gurmukhi. Apply submits the search box's form.
+// Gurmukhi. Apply submits the search box's form. Loaded only where it shows
+// (ShabadSearchBox), so the form and the catalog it lists stay off the Ang
+// and shabad pages.
 export default function SearchFilters({ draft, onChange, onClear, latin, applied }: {
     draft: FilterDraft;
     onChange: (next: FilterDraft) => void;

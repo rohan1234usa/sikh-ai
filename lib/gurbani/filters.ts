@@ -6,10 +6,15 @@
 //
 // GurbaniNow filters by writer and section itself (&writer=, &raag=), and by
 // one Ang (&ang=), though its documentation doesn't say so; a wider span of
-// Angs is cut here from what it sends. Every line is checked again here
-// (keepsLine), so an upstream change can't show a line the filters exclude.
+// Angs is cut here from what it sends. The search checks every line again
+// (lib/gurbani/search.ts, keepsLine), so an upstream change can't show a
+// line the filters exclude.
+//
+// The search box on every Ang's and shabad's page reads these from the
+// address, so this module stays small: it knows the catalog's ids by number,
+// not the catalog itself (tests/gurbani/filters.test.ts holds the two
+// together).
 
-import { sectionById, writerById } from './catalog';
 import { MAX_ANG } from './citations';
 
 // These words in order; all of them, in any order; the first letters of the
@@ -37,6 +42,12 @@ const intOf = (value: string | null | undefined): number | undefined =>
     value != null && ANG_DIGITS.test(value) ? Number(value) : undefined;
 const isAng = (n: number | undefined): n is number => n !== undefined && n >= 1 && n <= MAX_ANG;
 
+// The catalog's ids (lib/gurbani/catalog.ts): the writers 1 to 35 but 7
+// (Guru Gobind Singh Ji, whose Bani is not in the Granth), and the 51
+// sections.
+export const isWriterId = (n: number): boolean => n >= 1 && n <= 35 && n !== 7;
+export const isSectionId = (n: number): boolean => n >= 1 && n <= 51;
+
 // Filters from their address parameters (w, r, from, to, m): anything that
 // isn't a known writer, section, Ang or match is left out; a span typed
 // backwards is turned round; a span's ends at the Granth's own ends are no
@@ -44,9 +55,9 @@ const isAng = (n: number | undefined): n is number => n !== undefined && n >= 1 
 export function readFilters(get: (name: string) => string | null): SearchFilters {
     const filters: SearchFilters = {};
     const writer = intOf(get('w'));
-    if (writer !== undefined && writerById(writer)) filters.writer = writer;
+    if (writer !== undefined && isWriterId(writer)) filters.writer = writer;
     const raag = intOf(get('r'));
-    if (raag !== undefined && sectionById(raag)) filters.raag = raag;
+    if (raag !== undefined && isSectionId(raag)) filters.raag = raag;
     let from = intOf(get('from'));
     let to = intOf(get('to'));
     if (!isAng(from)) from = undefined;
@@ -79,7 +90,7 @@ export const filterCount = (filters: SearchFilters): number =>
 
 // The Angs searched: the whole Granth unless a span was chosen.
 export const angSpan = (filters: SearchFilters) => ({ from: filters.from ?? 1, to: filters.to ?? MAX_ANG });
-const hasSpan = (filters: SearchFilters) => filters.from !== undefined || filters.to !== undefined;
+export const hasSpan = (filters: SearchFilters) => filters.from !== undefined || filters.to !== undefined;
 
 export function upstreamFilter(filters: SearchFilters): UpstreamFilter {
     const { from, to } = angSpan(filters);
@@ -88,15 +99,4 @@ export function upstreamFilter(filters: SearchFilters): UpstreamFilter {
         ...(filters.raag !== undefined ? { raag: filters.raag } : {}),
         ...(hasSpan(filters) && from === to ? { ang: from } : {}),
     };
-}
-
-// Whether a line GurbaniNow sent is one the filters allow: its writer and
-// section by name (the names its lines carry are the catalog's), its Ang in
-// the span.
-export function keepsLine(line: { ang: number | null; writer: string; raag: string }, filters: SearchFilters): boolean {
-    if (filters.writer !== undefined && line.writer !== writerById(filters.writer)?.name) return false;
-    if (filters.raag !== undefined && line.raag !== sectionById(filters.raag)?.name) return false;
-    if (!hasSpan(filters)) return true;
-    const { from, to } = angSpan(filters);
-    return line.ang !== null && line.ang >= from && line.ang <= to;
 }

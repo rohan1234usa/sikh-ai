@@ -12,8 +12,9 @@
 // false` when some lookup went unanswered, so "nothing matched" is only
 // ever said when every lookup was answered.
 
+import { sectionById, writerById } from './catalog';
 import { SGGS_SOURCE_ID } from './citations';
-import { keepsLine, needsGurmukhiWords, upstreamFilter, type SearchFilters, type SearchMatch } from './filters';
+import { angSpan, hasSpan, needsGurmukhiWords, upstreamFilter, type SearchFilters, type SearchMatch } from './filters';
 import { SEARCH_TYPES, type GurbaniClient, type GurbaniLine, type SearchType } from './gurbaninow';
 import { firstLetters } from './gurmukhi';
 import type { MatchKind, SearchableQuery, VerseHit } from './query';
@@ -300,6 +301,17 @@ function scoredOnce(score: Score): Score {
         scored.set(line.id, ranked);
         return ranked;
     };
+}
+
+// Whether a line GurbaniNow sent is one the filters allow: its writer and
+// section by name (the names its lines carry are the catalog's), its Ang in
+// the span.
+export function keepsLine(line: { ang: number | null; writer: string; raag: string }, filters: SearchFilters): boolean {
+    if (filters.writer !== undefined && line.writer !== writerById(filters.writer)?.name) return false;
+    if (filters.raag !== undefined && line.raag !== sectionById(filters.raag)?.name) return false;
+    if (!hasSpan(filters)) return true;
+    const { from, to } = angSpan(filters);
+    return line.ang !== null && line.ang >= from && line.ang <= to;
 }
 
 // The lines that match, best first, one per shabad (its best line).

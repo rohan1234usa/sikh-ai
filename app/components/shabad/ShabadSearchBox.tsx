@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { filterCount } from '@/lib/gurbani/filters';
@@ -8,8 +9,14 @@ import { alternativesOf, classifyQuery, MAX_QUERY_CHARS, type InvalidReason, typ
 import type { Dictionary } from '@/lib/i18n';
 import { useLocalePath, useT } from '../../context/LanguageContext';
 import { PRIMARY_FILL } from '../buttons';
-import SearchFilters, { draftOf, filtersOf, type FilterDraft } from './SearchFilters';
+import { draftOf, filtersOf, type FilterDraft } from './filterDraft';
 import { searchString, showSearch, useSearchQuery } from './useSearchQuery';
+
+// Only /shabad shows the filters, so the form, and the catalog of writers and
+// sections it lists, load only there: the box on every Ang's and shabad's
+// page goes without them. Still rendered on the server, so /shabad's HTML has
+// the form.
+const SearchFilters = dynamic(() => import('./SearchFilters'));
 
 // Why a query can't be searched, in the reader's language.
 export function invalidMessage(t: Dictionary, reason: InvalidReason): string {

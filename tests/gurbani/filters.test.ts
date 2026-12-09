@@ -4,11 +4,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draftOf, filtersOf } from '@/app/components/shabad/SearchFilters';
+import { draftOf, filtersOf } from '@/app/components/shabad/filterDraft';
 import { readSearch, searchString } from '@/app/components/shabad/useSearchQuery';
 import {
-    filterCount, filterEntries, hasFilters, keepsLine, readFilters, upstreamFilter, type SearchFilters,
+    filterCount, filterEntries, hasFilters, isSectionId, isWriterId, readFilters, upstreamFilter, type SearchFilters,
 } from '@/lib/gurbani/filters';
+import { SECTIONS, WRITERS } from '@/lib/gurbani/catalog';
+import { keepsLine } from '@/lib/gurbani/search';
 
 const read = (query: string) => {
     const params = new URLSearchParams(query);
@@ -58,6 +60,13 @@ test('GurbaniNow is asked to filter by writer, section and a single Ang, each on
     assert.deepEqual(upstreamFilter({ from: 300, to: 300 }), { ang: 300 });
     assert.deepEqual(upstreamFilter({ to: 1 }), { ang: 1 });
     assert.deepEqual(upstreamFilter({ from: 1430 }), { ang: 1430 });
+});
+
+test('the ids the address may carry are exactly the catalog\'s', () => {
+    for (let id = -1; id <= 60; id++) {
+        assert.equal(isWriterId(id), WRITERS.some((w) => w.id === id), `writer ${id}`);
+        assert.equal(isSectionId(id), SECTIONS.some((s) => s.id === id), `section ${id}`);
+    }
 });
 
 test('each line is checked by its writer, its section and its Ang', () => {
