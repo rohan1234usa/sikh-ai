@@ -22,9 +22,10 @@ export function parseDeepLink(search: string): DeepLink | null {
     const context = params.get('context');
     if (context === 'hukamnama') return { type: 'hukamnama' };
     if (context === 'shabad') {
-        // A shabad's id, when there is one, says more than an Ang.
+        // A shabad's id, when there is one, says more than an Ang; one that
+        // isn't an id leaves the Ang, if the link has one.
         const id = params.get('id');
-        if (id !== null) return isGurbaniId(id) ? { type: 'shabad', id } : null;
+        if (id !== null && isGurbaniId(id)) return { type: 'shabad', id };
         const raw = params.get('ang') ?? '';
         if (!/^\d+$/.test(raw)) return null;
         const ang = parseInt(raw, 10);

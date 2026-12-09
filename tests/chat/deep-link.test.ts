@@ -19,6 +19,7 @@ test('a link names the Hukamnama, an Ang, or a shabad by its id, and nothing els
     assert.deepEqual(parseDeepLink('?context=shabad&ang=394'), { type: 'shabad', ang: 394 });
     assert.deepEqual(parseDeepLink('?context=shabad&id=823'), { type: 'shabad', id: '823' });
     assert.deepEqual(parseDeepLink('?context=shabad&ang=10&id=823'), { type: 'shabad', id: '823' }, 'the shabad says more than its Ang');
+    assert.deepEqual(parseDeepLink('?context=shabad&ang=10&id=../x'), { type: 'shabad', ang: 10 }, 'a bad id leaves the Ang');
     for (const bad of ['?context=shabad&id=a6s', '?context=shabad&id=../x', '?context=shabad&id=', '?context=shabad&ang=1431', '?context=other', '']) {
         assert.equal(parseDeepLink(bad), null, bad);
     }
