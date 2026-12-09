@@ -127,13 +127,15 @@ html[lang='pa'] body {
    (app/components/gurbani/Tukk.tsx), and <html data-reading> lists the
    reader's changes from the default: these rules show what it asks for and
    hide the rest. Nothing else carries data-tukk, so Learn, the translator
-   and the chat's citations never match. Unlayered, so no utility can undo
-   them. */
+   and the chat's citations never match. Larivaar takes the Gurmukhi's place
+   only where the line has it (the larivaar follows its Gurmukhi), so a line
+   GurbaniNow sends without it keeps its words. Unlayered, so no utility can
+   undo them. */
 [data-tukk='larivaar'],
 [data-tukk='devanagari'],
 [data-tukk='teeka'],
 [data-tukk='spanish'],
-html[data-reading~='larivaar'] [data-tukk='gurmukhi'],
+html[data-reading~='larivaar'] [data-tukk='gurmukhi']:has(+ [data-tukk='larivaar']),
 html[data-reading~='no-transliteration'] [data-tukk='transliteration'],
 html[data-reading~='no-english'] :is([data-tukk='translation'], [data-tukk-note='translation']) {
   display: none;
