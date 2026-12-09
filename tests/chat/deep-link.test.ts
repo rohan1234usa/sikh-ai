@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { angContext, parseDeepLink, shabadContext } from '@/app/components/chat/deepLink';
-import { MAX_CONTEXT_TITLE_CHARS } from '@/lib/chat/config';
+import { MAX_CONTEXT_TEXT_CHARS, MAX_CONTEXT_TITLE_CHARS } from '@/lib/chat/config';
 import { parseShabadPayload } from '@/lib/gurbani/gurbaninow';
 import { shabadForChat } from '@/lib/gurbani/shabadPage';
 import { getDictionary } from '@/lib/i18n';
@@ -38,6 +38,19 @@ test("a shabad's context is titled as its page is, in the page's language, and h
     }
     assert.throws(() => shabadContext({ ...data, text: '' }, getDictionary('en')));
     assert.throws(() => shabadContext({}, getDictionary('en')));
+});
+
+test('a shabad longer than the chat keeps is cut after a whole line, and says so', () => {
+    const shabad = parseShabadPayload(RECORDED['shabad:823']);
+    assert.ok(shabad);
+    const long = { ...shabad, lines: Array.from({ length: 60 }, () => shabad.lines).flat() };
+    const { text } = shabadForChat(long);
+    assert.ok(text.length <= MAX_CONTEXT_TEXT_CHARS, `${text.length}`);
+    assert.ok(text.endsWith('\n\n[passage truncated]'));
+    const kept = text.split('\n\n').slice(0, -1);
+    const whole = new Set(long.lines.map((line) => [line.gurmukhi, line.translation].filter(Boolean).join('\n')));
+    assert.ok(kept.every((block) => whole.has(block)), 'only whole lines');
+    assert.ok(!shabadForChat(shabad).text.includes('[passage truncated]'), 'a shabad that fits is whole');
 });
 
 test("an Ang's context is as it was", () => {
