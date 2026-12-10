@@ -8,11 +8,14 @@ import LineHighlight from '@/app/components/shabad/LineHighlight';
 import ShabadHeader from '@/app/components/shabad/ShabadHeader';
 import SourceNote from '@/app/components/shabad/SourceNote';
 import { LINE_TARGET_STYLE } from '@/app/components/shabad/ShabadVerse';
+import PrintButton from '@/app/components/gurbani/PrintButton';
+import ReadingPanel from '@/app/components/gurbani/ReadingPanel';
+import { READER_TOOL } from '@/app/components/gurbani/tools';
 import { TukkLines } from '@/app/components/gurbani/Tukk';
 import { SourceUnavailable } from '@/lib/errors/unavailable';
 import { parseAngParam } from '@/lib/gurbani/ang';
 import { MAX_ANG } from '@/lib/gurbani/citations';
-import { fetchAngPayload, parseAngPayload, type GurbaniLine } from '@/lib/gurbani/gurbaninow';
+import { fetchAngPayload, parseAngPage, type AngLine } from '@/lib/gurbani/gurbaninow';
 import { groupByShabad, isGurbaniId, lineAnchor, localName, opening, shabadPath } from '@/lib/gurbani/shabad';
 import { jsonLdText } from '@/lib/gurbani/shabadPage';
 import type { Dictionary } from '@/lib/i18n';
@@ -32,12 +35,13 @@ export function generateStaticParams() {
 }
 export const dynamicParams = true;
 
-// The Ang's lines, each with its id and its shabad's, or null when the
-// source gave no usable answer. Wrapped in cache() so generateMetadata and
-// the page share one request per render.
-const angLines = cache(async (ang: number): Promise<GurbaniLine[] | null> => {
+// The Ang's lines, each with its id and its shabad's and the line's other
+// texts for the Display panel, or null when the source gave no usable
+// answer. Wrapped in cache() so generateMetadata and the page share one
+// request per render.
+const angLines = cache(async (ang: number): Promise<AngLine[] | null> => {
   const data = await fetchAngPayload(ang);
-  return data === null ? null : parseAngPayload(data);
+  return data === null ? null : parseAngPage(data);
 });
 
 const angTitle = (t: Dictionary, ang: number) => `${fmt(t.shabad.angLabel, { n: ang })} · ${t.shabad.granth}`;
@@ -98,16 +102,15 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
       <ShabadHeader t={t} page="ang" ang={ang} />
 
       <div className="max-w-4xl mx-auto w-full p-6 flex-1 space-y-6">
-        <div className="flex flex-wrap items-center gap-2 mb-4 pb-2 border-b border-edge">
-          <BookOpenIcon className="w-5 h-5 text-accent-text" aria-hidden="true" />
-          <h1 className="text-ink font-bold">{angTitle(t, ang)}</h1>
-          <Link
-            href={to(`/chat?context=shabad&ang=${ang}`)}
-            className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline"
-          >
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4 pb-2 border-b border-edge">
+          <BookOpenIcon className="-me-3 w-5 h-5 text-accent-text" aria-hidden="true" />
+          <h1 className="me-auto text-ink font-bold">{angTitle(t, ang)}</h1>
+          <Link href={to(`/chat?context=shabad&ang=${ang}`)} className={READER_TOOL}>
             <ChatBubbleLeftRightIcon className="w-4 h-4" aria-hidden="true" />
             {t.shabad.askAboutAng}
           </Link>
+          <PrintButton />
+          <ReadingPanel />
         </div>
 
         {/* One group per shabad. Most Angs begin or end partway through one,
@@ -131,7 +134,7 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
                   key={line.id}
                   id={lineAnchor(line.id)}
                   tabIndex={-1}
-                  className={`border-b border-edge px-3 py-6 text-center transition-colors ${LINE_TARGET_STYLE}`}
+                  className={`border-b border-edge px-3 py-6 text-center transition-colors break-inside-avoid ${LINE_TARGET_STYLE}`}
                 >
                   <TukkLines
                     kind={line.isHeader ? 'header' : 'verse'}
@@ -139,9 +142,11 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
                     gurmukhi={line.gurmukhi}
                     transliteration={line.transliteration}
                     translation={line.translation}
+                    extra={line.extra}
                   />
-                  {/* In the reader's language, so not tagged as English. */}
-                  {!line.translation && <p className="mt-2 text-sm italic text-ink-faint">{t.shabad.translationUnavailable}</p>}
+                  {/* In the reader's language, so not tagged as English.
+                      Hidden with the English (data-tukk-note). */}
+                  {!line.translation && <p data-tukk-note="translation" className="mt-2 text-sm italic text-ink-faint">{t.shabad.translationUnavailable}</p>}
                   {/* Only the number: the page's title already names the Granth. */}
                   <p className="mt-4 text-start text-xs text-ink-faint">{fmt(t.shabad.lineN, { n: number.get(line.id) ?? 0 })}</p>
                 </div>
@@ -150,7 +155,7 @@ export default async function AngPage({ params }: PageProps<'/[lang]/shabad/[ang
           );
         })}
 
-        <div className="flex justify-between gap-4 pt-2 text-sm font-semibold">
+        <div className="flex justify-between gap-4 pt-2 text-sm font-semibold print:hidden">
           {ang > 1 ? (
             <Link rel="prev" href={to(`/shabad/${ang - 1}`)} className="text-link hover:underline">
               ← {fmt(t.shabad.angLabel, { n: ang - 1 })}

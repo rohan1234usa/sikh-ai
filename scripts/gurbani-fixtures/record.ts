@@ -112,9 +112,8 @@ async function fetchJson(url: string): Promise<Json | null> {
     return null;
 }
 
-// What the site reads of a shabad, and no more: the legacy-font Gurmukhi,
-// larivaar, the Spanish, Punjabi and Devanagari, and the first letters are
-// left out to keep the file small.
+// What the site reads of a shabad, and no more: the legacy-font ("akhar")
+// Gurmukhi and the first letters are left out to keep the file small.
 function slimShabad(data: Json): Json {
     const pick = (v: unknown, keys: string[]) => Object.fromEntries(keys.filter(k => k in obj(v)).map(k => [k, obj(v)[k]]));
     const info = obj(data.shabadinfo);
@@ -127,12 +126,22 @@ function slimShabad(data: Json): Json {
         },
         shabad: (Array.isArray(data.shabad) ? data.shabad : []).map(item => {
             const line = obj(obj(item).line);
+            const translation = obj(line.translation);
+            const transliteration = obj(line.transliteration);
             return {
                 line: {
                     ...pick(line, ['id', 'type', 'linenum']),
                     gurmukhi: pick(line.gurmukhi, ['unicode']),
-                    translation: { english: pick(obj(obj(line.translation).english), ['default']) },
-                    transliteration: { english: pick(obj(obj(line.transliteration).english), ['text']) },
+                    larivaar: pick(line.larivaar, ['unicode']),
+                    translation: {
+                        english: pick(obj(translation.english), ['default']),
+                        punjabi: { default: pick(obj(obj(translation.punjabi).default), ['unicode']) },
+                        ...pick(translation, ['spanish']),
+                    },
+                    transliteration: {
+                        english: pick(obj(transliteration.english), ['text']),
+                        devanagari: pick(obj(transliteration.devanagari), ['text']),
+                    },
                 },
             };
         }),
@@ -184,20 +193,20 @@ async function recordSearches(): Promise<boolean> {
         async fetchAng() {
             throw new Error('a verse search reads no Angs');
         },
-        async searchLines(query, type, results, signal) {
-            const lines = await pace(() => live.searchLines(query, type, results, signal));
-            recorded[searchKey(query, type, results, SGGS_SOURCE_ID)] = lines;
+        async searchLines(query, type, results, signal, filter) {
+            const lines = await pace(() => live.searchLines(query, type, results, signal, filter));
+            recorded[searchKey(query, type, results, SGGS_SOURCE_ID, filter)] = lines;
             return lines;
         },
     };
     for (const fixture of SEARCHES) {
         const input = inputOf(fixture);
-        const query = classifyQuery(input, fixture.as);
+        const query = classifyQuery(input, fixture.filters?.match ? undefined : fixture.as);
         if (!isSearchable(query)) {
             console.log(`${fixture.id}: ${JSON.stringify(input)} is not searchable (${query.kind})`);
             continue;
         }
-        const found = await searchVerses(query, { client: recorder });
+        const found = await searchVerses(query, { client: recorder, filters: fixture.filters });
         const notes = found ? [`${found.calls} lookups`, found.complete ? '' : 'incomplete', found.truncated ? 'truncated' : ''].filter(Boolean) : ['no answer'];
         console.log(`${fixture.id}: ${JSON.stringify(input)} (${query.kind}) — ${notes.join(', ')}`);
         for (const hit of found?.hits.slice(0, 3) ?? []) console.log(`   ${hit.match}  Ang ${hit.ang}  ${hit.lineId}  ${hit.gurmukhi}`);

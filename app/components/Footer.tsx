@@ -26,7 +26,7 @@ export default function Footer() {
     if (path === '/chat' || path.startsWith('/chat/') || path === '/learn/tutor' || path === '/translate/talk') return null;
 
     return (
-        <footer className="border-t border-edge bg-surface-raised mt-auto">
+        <footer className="border-t border-edge bg-surface-raised mt-auto print:hidden">
             <div className="mx-auto max-w-7xl px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-ink-muted">
                 <p className="flex items-center gap-2 font-semibold text-ink">
                     <span className="font-gurmukhi text-accent-text" aria-hidden="true">ੴ</span> SikhAI

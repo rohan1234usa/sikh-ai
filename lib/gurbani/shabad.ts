@@ -6,12 +6,28 @@ import type { Lang } from '../i18n/config';
 
 export type LineKind = 'mangal' | 'header' | 'verse';
 
+// What GurbaniNow sends with each line besides the English, for the reading
+// pages' display settings to show or hide:
+// - teeka: Prof. Sahib Singh's Punjabi teeka, cut to the line.
+// - spanish: the Spanish translation.
+// - devanagari: the line spelled in Devanagari.
+// - larivaar: the line with its words run together, as GurbaniNow writes it
+//   (a zero-width space between words, so a long line can still wrap).
+// Each is '' when the reply has none; headings have no teeka.
+export type ExtraText = {
+    teeka: string;
+    spanish: string;
+    devanagari: string;
+    larivaar: string;
+};
+
 export type ShabadLine = {
     id: string;
     kind: LineKind;
     gurmukhi: string;
     transliteration: string; // '' when GurbaniNow gives none
     translation: string;     // '' for most headings
+    extra: ExtraText;
     ang: number | null;
     lineNo: number | null;   // the line's place on its Ang
 };

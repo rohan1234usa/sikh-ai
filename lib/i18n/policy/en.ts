@@ -32,7 +32,7 @@ const policy = {
                     'Your last {maxTranslations} translations. You can remove one, or all of them, under Recent translations.',
                     'Your Learn Punjabi progress: the lessons you finished, your best quiz scores, and when each flashcard comes back.',
                     'Your conversation with the Punjabi tutor, until you close the tab.',
-                    'Your chat settings (perspective, response style and reply language), whether the translator\'s live translation is on, whether Talk reads translations aloud, your theme, whether you turned off visit counting, and whether you were signed in, so your session comes back quickly.',
+                    'Your chat settings (perspective, response style and reply language), whether the translator\'s live translation is on, whether Talk reads translations aloud, your theme, how you set Gurbani to show (the texts under each line, larivaar and its size), whether you turned off visit counting, and whether you were signed in, so your session comes back quickly.',
                     'On the Seva board, the country you last chose; and an event you\'ve started writing but not posted, until you close the tab.',
                     'One cookie, {langCookie}, set only when you change the language. It keeps your choice for a year, so a link opens in your language.',
                     'While you are signed in, Firebase, Google\'s sign-in service, keeps your session here: your account ID, name, email address, the address of your profile photo, and sign-in tokens. Signing out removes it. Firebase also notes which days its code ran in this browser, for its own usage counts.',

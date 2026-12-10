@@ -5,9 +5,15 @@ import { useRouter } from 'next/navigation';
 import {
     canonicalQuery, classifyQuery, isSearchable, sanitizeVerseSearch, SEARCH_EXAMPLES, type VerseSearchResponse,
 } from '@/lib/gurbani/query';
+import { sectionById, writerById } from '@/lib/gurbani/catalog';
+import { angSpan, matchApplies, type SearchFilters } from '@/lib/gurbani/filters';
+import type { Dictionary } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n/config';
+import type { ReaderCopy } from '@/lib/i18n/reader';
 import { responseErrorText } from '@/lib/i18n/apiError';
 import { fmt } from '@/lib/i18n/fmt';
-import { useLocalePath, useT } from '../../context/LanguageContext';
+import { useLanguage, useLocalePath, useT } from '../../context/LanguageContext';
+import { useReaderCopy } from '../gurbani/ReaderCopy';
 import { invalidMessage } from './ShabadSearchBox';
 import { searchString, showSearch, useSearchQuery } from './useSearchQuery';
 import VerseResultCard from './VerseResultCard';
@@ -26,16 +32,36 @@ function remember(key: string, data: VerseSearchResponse) {
 
 const PANEL = 'max-w-4xl mx-auto w-full px-4 sm:px-6 py-6';
 
+// The filters on, named in the page's language: the writer, the raag or
+// bani, the Angs, the match.
+function describeFilters(filters: SearchFilters, lang: Lang, t: Dictionary, copy: ReaderCopy): string[] {
+    const nameOf = (x?: { name: string; gurmukhi: string }) => x && (lang === 'pa' ? x.gurmukhi : x.name);
+    const { from, to } = angSpan(filters);
+    const angs = filters.from === undefined && filters.to === undefined ? undefined
+        : from === to ? fmt(t.shabad.angLabel, { n: from }) : fmt(t.shabad.page.angSpan, { from, to });
+    return [
+        filters.writer !== undefined ? nameOf(writerById(filters.writer)) : undefined,
+        filters.raag !== undefined ? nameOf(sectionById(filters.raag)) : undefined,
+        angs,
+        filters.match && copy.search.matches[filters.match],
+    ].filter((part): part is string => Boolean(part));
+}
+
 // The verse search's results, under the box on /shabad: what the address
 // (?q=) asks for, fetched from /api/shabad/search.
 export default function VerseResults() {
     const t = useT();
+    const copy = useReaderCopy();
+    const { lang } = useLanguage();
     const to = useLocalePath();
     const router = useRouter();
     const url = useSearchQuery();
-    const query = url?.q ? classifyQuery(url.q, url.as) : null;
+    // A chosen match says how to read the text, as the API reads it.
+    const query = url?.q ? classifyQuery(url.q, url.filters?.match ? undefined : url.as) : null;
     // One spelling per search, so the CDN keeps one copy of each answer.
-    const key = url && query && isSearchable(query) ? `/api/shabad/search${searchString({ q: canonicalQuery(url.q), as: url.as })}` : null;
+    const key = url && query && isSearchable(query)
+        ? `/api/shabad/search${searchString({ q: canonicalQuery(url.q), as: url.as, filters: url.filters })}`
+        : null;
     // One asking of that search: searching again, or Try again, asks afresh
     // unless a complete answer is already in hand.
     const [attempt, setAttempt] = useState(0);
@@ -72,7 +98,16 @@ export default function VerseResults() {
     }, [key, asking, t]);
 
     const retry = () => setAttempt((n) => n + 1);
-    const searchAs = (as: 'words' | 'letters') => url && showSearch(to('/shabad'), { q: url.q, as });
+    // Another reading of the text replaces a chosen match; the rest stay.
+    const searchAs = (as: 'words' | 'letters') => url && showSearch(to('/shabad'), { q: url.q, as, filters: { ...url.filters, match: undefined } });
+    const clearFilters = () => url && showSearch(to('/shabad'), { q: url.q, as: url.as });
+    // A chosen match that can't apply to this text isn't named: the search
+    // made its own plan (a shared link, say, with English letters and m=phrase).
+    const match = url?.filters?.match;
+    const shownFilters = url?.filters && match && query && !matchApplies(match, query.kind)
+        ? { ...url.filters, match: undefined }
+        : url?.filters;
+    const filtered = shownFilters ? describeFilters(shownFilters, lang, t, copy) : [];
 
     // Before the page knows its address, and on its way to an Ang.
     if (!url || ang !== null) return null;
@@ -144,6 +179,14 @@ export default function VerseResults() {
                 </div>
             )}
 
+            {filtered.length > 0 && (
+                <p className="text-sm text-ink-muted">
+                    {copy.search.active}: <span className="text-ink">{filtered.join(' · ')}</span>
+                    {' · '}
+                    <button type="button" onClick={clearFilters} className="font-semibold text-link hover:underline">{copy.search.clear}</button>
+                </p>
+            )}
+
             {data && (
                 <>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-edge pb-2">
@@ -167,7 +210,9 @@ export default function VerseResults() {
                         </p>
                     )}
                     {data.hits.length === 0 && data.complete && <p className="text-ink-muted">{t.shabad.results.noneTips}</p>}
-                    {data.truncated && data.hits.length > 0 && <p className="text-sm text-ink-muted">{t.shabad.results.truncated}</p>}
+                    {data.truncated && (filtered.length > 0 || data.hits.length > 0) && (
+                        <p className="text-sm text-ink-muted">{filtered.length > 0 ? copy.search.truncated : t.shabad.results.truncated}</p>
+                    )}
                     {data.hits.length > 0 && (
                         <ol className="border-t border-edge">
                             {data.hits.map((hit) => <VerseResultCard key={hit.lineId} hit={hit} truncated={data.truncated} />)}

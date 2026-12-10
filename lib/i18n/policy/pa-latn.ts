@@ -34,7 +34,7 @@ const policy: PolicyDictionary = {
                     'Tuhade aakhri {maxTranslations} anuvaad. “Haalia anuvaad” vich tusi ik-ik karke jaan saare hata sakde ho.',
                     'Tuhadi “Punjabi Sikho” tarakki: poore keete sabak, quiz de sab ton vadhia ank, ate har flashcard kadon dubara aavega.',
                     'Punjabi tutor naal tuhadi gallbaat, tab band hon tak.',
-                    'Tuhadian chat settings (Drishtikon, Jawab di shaili ate Jawab di bhasha), ki anuvadak da live anuvaad chaalu hai, ki “Bol ke anuvaad” anuvaad parh ke sunaunda hai, tuhadi theme, ki tusi pheriaan di ginti band kiti hai, ate ki tusi sign in si, taan jo tuhada session chheti vapas aa jave.',
+                    'Tuhadian chat settings (Drishtikon, Jawab di shaili ate Jawab di bhasha), ki anuvadak da live anuvaad chaalu hai, ki “Bol ke anuvaad” anuvaad parh ke sunaunda hai, tuhadi theme, tusi Gurbani kiven vikhauni chuni hai (har pankti hethlian likhtaan, larivaar ate us da aakaar), ki tusi pheriaan di ginti band kiti hai, ate ki tusi sign in si, taan jo tuhada session chheti vapas aa jave.',
                     'Seva samagaman vale panne utte tuhada aakhri chuniaa desh; ate jo samagam tusi likhna shuru kita par paaya nahi, tab band hon tak.',
                     'Ik cookie, {langCookie}, jo sirf bhasha badlan vele lagdi hai. Ih tuhadi chon ik saal layi rakhdi hai, taan jo link tuhadi bhasha vich khulle.',
                     'Jadon tusi sign in hunde ho, Google di sign-in seva Firebase tuhada session ithe rakhdi hai: tuhade khaate di ID, naam, email pata, tuhadi profile photo da pata, ate sign-in token. Sign out karan naal ih hat jaanda hai. Firebase ih vi darj karda hai ki usda code is browser vich kehre din chaliaa, apni varton di ginti layi.',

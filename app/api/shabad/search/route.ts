@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { limitVisitor } from '@/lib/api/allowance';
 import { refuseCrossSite } from '@/lib/api/guard';
+import { hasFilters, readFilters } from '@/lib/gurbani/filters';
 import { meters, verseSearchClient } from '@/lib/gurbani/gurbaninow';
 import { alternativesOf, classifyQuery, isSearchable, parseSearchAs, type VerseSearchResponse } from '@/lib/gurbani/query';
 import { MAX_SEARCH_CALLS, searchVerses } from '@/lib/gurbani/search';
@@ -8,7 +9,9 @@ import { logEvent, logRouteError, withRequestLog } from '@/lib/log';
 
 // Shabad Search's verse search: a line of Gurbani, in Gurmukhi or English
 // letters, or its first letters, to the shabads it's in. Sri Guru Granth
-// Sahib Ji only (lib/gurbani/search.ts).
+// Sahib Ji only (lib/gurbani/search.ts), narrowed by the reader's filters
+// (w, r, from, to, m; lib/gurbani/filters.ts), which change no limit: a
+// search still makes at most four lookups.
 //
 // GET, so the CDN can keep an answer: Gurbani doesn't change, so a complete
 // answer is kept for a month there (Vercel empties it on every deploy) and
@@ -39,8 +42,10 @@ async function handleGet(request: Request) {
   const q = params.get('q');
   if (q === null || q.trim() === '') return fail(400, 'missing_query', 'Missing query');
 
+  // A chosen match (m) says how to read the text, so `as` gives way to it.
+  const filters = readFilters((name) => params.get(name));
   // The browser classifies too; this is the check that counts.
-  const query = classifyQuery(q, parseSearchAs(params.get('as')));
+  const query = classifyQuery(q, filters.match ? undefined : parseSearchAs(params.get('as')));
   if (!isSearchable(query)) {
     const reason = query.kind === 'ang' ? 'ang' : query.reason;
     return fail(400, 'invalid_query', 'Not a searchable line of Gurbani', { reason });
@@ -57,7 +62,7 @@ async function handleGet(request: Request) {
   const started = Date.now();
   try {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(DEADLINE_MS)]);
-    const found = await searchVerses(query, { client: verseSearchClient, signal });
+    const found = await searchVerses(query, { client: verseSearchClient, signal, filters });
     if (!found) {
       // What went wrong upstream is in the server log; visitors get the
       // translated message for the code.
@@ -65,6 +70,7 @@ async function handleGet(request: Request) {
     }
     logEvent('verse_search', {
       kind: query.kind,
+      filtered: hasFilters(filters),
       calls: found.calls,
       hits: found.hits.length,
       complete: found.complete,

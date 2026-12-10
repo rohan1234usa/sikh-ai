@@ -2,6 +2,7 @@
 // title, description, names and structured data. They live here so the tests
 // can reach them; the page itself reads its language from the request.
 
+import { MAX_CONTEXT_TEXT_CHARS } from '@/lib/chat/config';
 import type { Dictionary } from '@/lib/i18n';
 import { LANG_META, type Lang } from '@/lib/i18n/config';
 import { fmt } from '@/lib/i18n/fmt';
@@ -83,3 +84,35 @@ export function shabadStructuredData(lang: Lang, t: Dictionary, shabad: Shabad, 
 // Structured data as a script's text: escaped so a line of text can never
 // close the script tag.
 export const jsonLdText = (data: object): string => JSON.stringify(data).replace(/</g, '\\u003c');
+
+// What the chat reads of a shabad (/api/shabad?id=, for "Ask about this
+// shabad"; app/components/chat/deepLink.ts): where it is, its first verse
+// for the title, and each line's Gurmukhi and English, as the chat reads an
+// Ang's.
+export type ShabadForChat = { id: string; ang: number | null; angEnd: number | null; firstVerse: string; text: string };
+
+// The chat keeps a passage's first MAX_CONTEXT_TEXT_CHARS (lib/chat/config.ts,
+// sanitizeContext), wherever that falls. A shabad longer than that is cut
+// here instead, after a whole line, and says so, as the chat's own prompt
+// marks a cut (lib/chat/prompts.ts), so the chat knows it holds only part.
+const CUT = '[passage truncated]';
+function fitForChat(blocks: string[]): string {
+    const room = MAX_CONTEXT_TEXT_CHARS - CUT.length - 2;
+    let text = '';
+    for (const block of blocks) {
+        const next = text ? `${text}\n\n${block}` : block;
+        if (next.length > room) return text ? `${text}\n\n${CUT}` : block.slice(0, MAX_CONTEXT_TEXT_CHARS);
+        text = next;
+    }
+    return text;
+}
+
+export function shabadForChat(shabad: Shabad): ShabadForChat {
+    return {
+        id: shabad.id,
+        ang: shabad.ang,
+        angEnd: shabad.angEnd,
+        firstVerse: firstVerse(shabad),
+        text: fitForChat(shabad.lines.map((line) => [line.gurmukhi, line.translation].filter(Boolean).join('\n'))),
+    };
+}

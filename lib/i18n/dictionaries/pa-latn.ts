@@ -239,7 +239,7 @@ const chatConfig: ChatCopy = {
         ],
         shabad: [
             'Is Shabad di tukk-tukk viakhia karo',
-            'Is Ang da kendri visha ki hai?',
+            'Inhan tukkan da kendri visha ki hai?',
             'Ih tukkan kis ne, kis prasang vich uchaarian?',
             'Ajj main is Bani te vichaar kiven karaan?',
         ],

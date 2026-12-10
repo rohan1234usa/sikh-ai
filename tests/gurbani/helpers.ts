@@ -37,7 +37,7 @@ export function fakeClient(opts: { down?: boolean; fail?: (key: string) => boole
     };
     const client: GurbaniClient = {
         async fetchAng(ang) { return answer(angKey(ang)); },
-        async searchLines(query, type, results) { return answer(searchKey(query, type, results, opts.source)); },
+        async searchLines(query, type, results, _signal, filter) { return answer(searchKey(query, type, results, opts.source, filter)); },
     };
     return { client, calls };
 }

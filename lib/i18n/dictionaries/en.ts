@@ -242,7 +242,7 @@ const chatConfig: ChatCopy = {
         ],
         shabad: [
             'Explain this Shabad line by line',
-            'What is the central theme of this Ang?',
+            'What is the central theme of these lines?',
             'Who composed these lines, and in what context?',
             'How can I reflect on this Bani today?',
         ],

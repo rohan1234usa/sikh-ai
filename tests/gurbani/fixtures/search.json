@@ -1,4 +1,46 @@
 {
+ "search:0:30:source=1:ang=1:ਅਸਜਸ": [
+  {
+   "id": "J92N",
+   "shabadId": "DMP",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True In The Primal Beginning. True Throughout The Ages.",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Nanak Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+   "raag": "Jap",
+   "raagGurmukhi": "ਜਪੁ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1,
+   "lineNo": 4,
+   "isHeader": false
+  }
+ ],
+ "search:0:30:source=1:raag=7:ਅਸਜਸ": [
+  {
+   "id": "P5GK",
+   "shabadId": "K7M",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True in the beginning, True throughout the ages,",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Gauree",
+   "raagGurmukhi": "ਰਾਗੁ ਗਉੜੀ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 285,
+   "lineNo": 5,
+   "isHeader": false
+  }
+ ],
  "search:0:30:source=1:ਅਸਜਸ": [
   {
    "id": "J92N",
@@ -97,6 +139,65 @@
    },
    "ang": 394,
    "lineNo": 1,
+   "isHeader": false
+  }
+ ],
+ "search:0:50:source=1:ਅਸਜਸ": [
+  {
+   "id": "J92N",
+   "shabadId": "DMP",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True In The Primal Beginning. True Throughout The Ages.",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Nanak Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+   "raag": "Jap",
+   "raagGurmukhi": "ਜਪੁ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1,
+   "lineNo": 4,
+   "isHeader": false
+  },
+  {
+   "id": "P5GK",
+   "shabadId": "K7M",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True in the beginning, True throughout the ages,",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Gauree",
+   "raagGurmukhi": "ਰਾਗੁ ਗਉੜੀ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 285,
+   "lineNo": 5,
+   "isHeader": false
+  },
+  {
+   "id": "1EA2",
+   "shabadId": "D1Y",
+   "gurmukhi": "ਆਵਹਿ ਸਚੇ ਜਾਵਹਿ ਸਚੇ ਫਿਰਿ ਜੂਨੀ ਮੂਲਿ ਨ ਪਾਹਿ ॥",
+   "translation": "In Truth we come, and in Truth we go, and then, we are not consigned to reincarnation again.",
+   "transliteration": "aaveh sache jaaveh sache fir joonee mool na paeh |",
+   "writer": "Guru Amardas Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਮਰਦਾਸ ਜੀ",
+   "raag": "Raag Vadhans",
+   "raagGurmukhi": "ਰਾਗੁ ਵਡਹੰਸੁ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 565,
+   "lineNo": 4,
    "isHeader": false
   }
  ],
@@ -2250,6 +2351,164 @@
    },
    "ang": 263,
    "lineNo": 12,
+   "isHeader": false
+  }
+ ],
+ "search:1:30:source=1:ang=1:ਅਸਜਸ": [
+  {
+   "id": "J92N",
+   "shabadId": "DMP",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True In The Primal Beginning. True Throughout The Ages.",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Nanak Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+   "raag": "Jap",
+   "raagGurmukhi": "ਜਪੁ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1,
+   "lineNo": 4,
+   "isHeader": false
+  }
+ ],
+ "search:1:30:source=1:raag=7:ਅਸਜਸ": [
+  {
+   "id": "P5GK",
+   "shabadId": "K7M",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True in the beginning, True throughout the ages,",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Gauree",
+   "raagGurmukhi": "ਰਾਗੁ ਗਉੜੀ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 285,
+   "lineNo": 5,
+   "isHeader": false
+  }
+ ],
+ "search:1:30:source=1:writer=5:ਅਸਜਸ": [
+  {
+   "id": "P5GK",
+   "shabadId": "K7M",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True in the beginning, True throughout the ages,",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Gauree",
+   "raagGurmukhi": "ਰਾਗੁ ਗਉੜੀ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 285,
+   "lineNo": 5,
+   "isHeader": false
+  },
+  {
+   "id": "XK81",
+   "shabadId": "AJB",
+   "gurmukhi": "ਸਹਜੇ ਆਵਾ ਸਹਜੇ ਜਾਵਾ ਸਹਜੇ ਮਨੁ ਖੇਲਾਇਆ ਥਾ ॥",
+   "translation": "Intuitively I come, and intuively I go; my mind intuitively plays.",
+   "transliteration": "sahaje aavaa sahaje jaavaa sahaje man khelaaeaa thaa |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Maaroo",
+   "raagGurmukhi": "ਰਾਗੁ ਮਾਰੂ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1002,
+   "lineNo": 8,
+   "isHeader": false
+  },
+  {
+   "id": "6DT5",
+   "shabadId": "MZU",
+   "gurmukhi": "ਪਾਰਬ੍ਰਹਮ ਅਪਰੰਪਰ ਸਤਿਗੁਰ ਜਿਸੁ ਸਿਮਰਤ ਮਨੁ ਸੀਤਲਾਇਣਾ ॥੧੦॥",
+   "translation": "The True Guru is the Supreme Lord God, the Incomparable One; meditating in remembrance on Him, the mind is cooled and soothed. ||10||",
+   "transliteration": "paarabraham aparanpar satigur jis simarat man seetalaaeinaa |10|",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Maaroo",
+   "raagGurmukhi": "ਰਾਗੁ ਮਾਰੂ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1078,
+   "lineNo": 10,
+   "isHeader": false
+  },
+  {
+   "id": "MV28",
+   "shabadId": "DN5",
+   "gurmukhi": "ਤੂ ਪੁਰਖੁ ਅਨੰਦੀ ਅਨੰਤ ਸਭ ਜੋਤਿ ਸਮਾਹਰਾ ॥",
+   "translation": "You are the blissful and infinite Primal Lord God; Your Light is all-pervading.",
+   "transliteration": "too purakh anandee anant sabh jot samaaharaa |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Maaroo",
+   "raagGurmukhi": "ਰਾਗੁ ਮਾਰੂ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1096,
+   "lineNo": 2,
+   "isHeader": false
+  },
+  {
+   "id": "G6VL",
+   "shabadId": "DMX",
+   "gurmukhi": "ਚਰਨ ਕਮਲ ਅਨੂਪ ਸੁਆਮੀ ਜਪਤ ਸਾਧੂ ਹੋਇ ॥੧॥ ਰਹਾਉ ॥",
+   "translation": "The Lotus Feet of my Lord and Master are incomparably beautiful. Meditating on them, one becomes Holy. ||1||Pause||",
+   "transliteration": "charan kamal anoop suaamee japat saadhoo hoe |1| rahaau |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Saarang",
+   "raagGurmukhi": "ਰਾਗੁ ਸਾਰੰਗ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1228,
+   "lineNo": 7,
+   "isHeader": false
+  },
+  {
+   "id": "NNJE",
+   "shabadId": "JS6",
+   "gurmukhi": "ਨਿਤ ਭਜਹੁ ਸੁਆਮੀ ਅੰਤਰਜਾਮੀ ਸਫਲ ਜਨਮੁ ਸਬਾਇਆ ॥",
+   "translation": "Vibrating and meditating continuously on our Lord and Master, the Inner-knower, the Searcher of hearts, one's life becomes totally fruitful.",
+   "transliteration": "nit bhajahu suaamee antarajaamee safal janam sabaaeaa |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Kaanraa",
+   "raagGurmukhi": "ਰਾਗੁ ਕਾਨੜਾ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1312,
+   "lineNo": 8,
    "isHeader": false
   }
  ],
@@ -7695,6 +7954,7 @@
    "isHeader": false
   }
  ],
+ "search:2:30:source=1:writer=5:ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ": [],
  "search:2:30:source=1:ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ": [],
  "search:2:30:source=1:ਸਖਮ ਮਰਤ ਨਮ ਨਰਜਨ ਕਇਆ ਕ ਆਕਰ": [],
  "search:2:30:source=1:ਸਤੀਆ ਮਨਿ ਸੰਤੋਕੁ ਉਪਜੈ ਦੇਣੈ ਕੈ ਵੀਚਾਰਿ": [],
@@ -8258,5 +8518,102 @@
  "search:2:30:source=1:ਪ੍ਰਭ ਕੈ ਸਿਮਰਨਿ ਤ੍ਰਿਸਨਾ ਬੁਝੈ": [],
  "search:4:30:source=1:ਸੰਤੋਕੁ ਵੀਚਾਰਿ": [],
  "search:4:30:source=1:ਕਬਹੂੰ ਸਿਵਾ": [],
- "search:4:30:source=1:ਨਿਰੰਕਾਯ ਤੋਟਿ": []
+ "search:4:30:source=1:ਨਿਰੰਕਾਯ ਤੋਟਿ": [],
+ "search:4:50:source=1:ਆਦਿ ਸਚੁ": [
+  {
+   "id": "J92N",
+   "shabadId": "DMP",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True In The Primal Beginning. True Throughout The Ages.",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Nanak Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+   "raag": "Jap",
+   "raagGurmukhi": "ਜਪੁ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1,
+   "lineNo": 4,
+   "isHeader": false
+  },
+  {
+   "id": "NZLE",
+   "shabadId": "ZEQ",
+   "gurmukhi": "ਆਦਿ ਜੁਗਾਦੀ ਰਖਦਾ ਸਚੁ ਨਾਮੁ ਕਰਤਾਰੁ ॥",
+   "translation": "From the very beginning, and throughout the ages, the True Name of the Creator has been our Saving Grace.",
+   "transliteration": "aad jugaadee rakhadaa sach naam karataar |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Maajh",
+   "raagGurmukhi": "ਰਾਗੁ ਮਾਝ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 137,
+   "lineNo": 3,
+   "isHeader": false
+  },
+  {
+   "id": "P5GK",
+   "shabadId": "K7M",
+   "gurmukhi": "ਆਦਿ ਸਚੁ ਜੁਗਾਦਿ ਸਚੁ ॥",
+   "translation": "True in the beginning, True throughout the ages,",
+   "transliteration": "aad sach jugaad sach |",
+   "writer": "Guru Arjan Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+   "raag": "Raag Gauree",
+   "raagGurmukhi": "ਰਾਗੁ ਗਉੜੀ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 285,
+   "lineNo": 5,
+   "isHeader": false
+  },
+  {
+   "id": "TQZ2",
+   "shabadId": "3VE",
+   "gurmukhi": "ਸਚੁ ਸਾਹਿਬੋ ਆਦਿ ਪੁਰਖੁ ਅਪਰੰਪਰੋ ਧਾਰੇ ਰਾਮ ॥",
+   "translation": "The True Lord Master, the Primal Being, the Infinite One, is the Support of the earth.",
+   "transliteration": "sach saahibo aad purakh aparanparo dhaare raam |",
+   "writer": "Guru Nanak Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+   "raag": "Raag Aasaa",
+   "raagGurmukhi": "ਰਾਗੁ ਆਸਾ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 437,
+   "lineNo": 7,
+   "isHeader": false
+  },
+  {
+   "id": "QGF0",
+   "shabadId": "LKY",
+   "gurmukhi": "ਊਪਰਿ ਆਦਿ ਸਰਬ ਤਿਹੁ ਲੋਈ ਸਚੁ ਨਾਨਕ ਅੰਮ੍ਰਿਤ ਰਸੁ ਪਾਇਆ ॥੧੫॥੪॥੨੧॥",
+   "translation": "The True Primal Lord is over all the three worlds; O Nanak, His Ambrosial Nectar is obtained. ||15||4||21||",
+   "transliteration": "aoopar aad sarab tihu loee sach naanak amrit ras paaeaa |15|4|21|",
+   "writer": "Guru Nanak Dev Ji",
+   "writerGurmukhi": "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+   "raag": "Raag Maaroo",
+   "raagGurmukhi": "ਰਾਗੁ ਮਾਰੂ",
+   "source": {
+    "id": 1,
+    "name": "Sri Guru Granth Sahib Ji",
+    "nameGurmukhi": "ਸ਼੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"
+   },
+   "ang": 1042,
+   "lineNo": 14,
+   "isHeader": false
+  }
+ ]
 }

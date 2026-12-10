@@ -39,7 +39,7 @@ export default function Navbar() {
     return (
         // 4rem tall in all, the band included: the chat, the tutor and the scroll
         // offsets (globals.css, scroll-mt-20) count on that height.
-        <header className="border-band sticky top-0 z-50 bg-surface text-ink">
+        <header className="border-band sticky top-0 z-50 bg-surface text-ink print:hidden">
             <nav aria-label={t.nav.mainNavAria} className="mx-auto flex h-[calc(4rem-3px)] max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
                 <IntentLink href={to('/')} onClick={closeMenu} className="flex items-center gap-2 text-xl font-bold tracking-wide">
                     <span className="font-gurmukhi text-accent-text" aria-hidden="true">ੴ</span> SikhAI

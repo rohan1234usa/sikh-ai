@@ -6,7 +6,8 @@ import type { GurbaniLine } from '@/lib/gurbani/gurbaninow';
 import { classifyQuery, isSearchable } from '@/lib/gurbani/query';
 import { getDictionary } from '@/lib/i18n';
 import { LANGS } from '@/lib/i18n/config';
-import { inputOf, SEARCHES } from '../gurbani/search-fixtures';
+import { filterEntries } from '@/lib/gurbani/filters';
+import { inputOf, SEARCHES, type SearchFixture } from '../gurbani/search-fixtures';
 import { spendDay } from '../helpers/routes';
 
 // GurbaniNow is stubbed with the recorded answers to Shabad Search's lookups
@@ -21,7 +22,8 @@ function keyOf(url: string): string {
     const u = new URL(url);
     const query = decodeURIComponent(u.pathname.replace('/v2/search/', ''));
     const source = u.searchParams.get('source');
-    return `search:${u.searchParams.get('searchtype')}:${u.searchParams.get('results')}:${source ? `source=${source}:` : ''}${query}`;
+    const filters = ['writer', 'raag', 'ang'].filter((k) => u.searchParams.has(k)).map((k) => `${k}=${u.searchParams.get(k)}:`).join('');
+    return `search:${u.searchParams.get('searchtype')}:${u.searchParams.get('results')}:${source ? `source=${source}:` : ''}${filters}${query}`;
 }
 
 function payload(lines: GurbaniLine[]) {
@@ -68,12 +70,15 @@ beforeEach(() => {
     upstream = replay;
 });
 
-const ask = (q: string | null, as?: string) => {
+const ask = (q: string | null, as?: string, more: Record<string, string> = {}) => {
     const params = new URLSearchParams();
     if (q !== null) params.set('q', q);
     if (as !== undefined) params.set('as', as);
+    for (const [name, value] of Object.entries(more)) params.set(name, value);
     return GET(new Request(`http://local/api/shabad/search?${params}`));
 };
+// A fixture's search, with its filters as the address carries them.
+const askFor = (f: SearchFixture) => ask(inputOf(f), f.as, Object.fromEntries(filterEntries(f.filters ?? {})));
 const FOUND_CACHE = 'public, max-age=3600, s-maxage=2592000, stale-while-revalidate=86400';
 const EMPTY_CACHE = 'public, max-age=300, s-maxage=86400';
 
@@ -117,7 +122,7 @@ test('every lookup any search makes asks for Gurmukhi only, in Sri Guru Granth S
     for (const f of SEARCHES) {
         if (!isSearchable(classifyQuery(inputOf(f), f.as))) continue;
         asked = [];
-        const res = await ask(inputOf(f), f.as);
+        const res = await askFor(f);
         assert.equal(res.status, 200, f.id);
         assert.ok(asked.length >= 1 && asked.length <= 4, `${f.id}: ${asked.length} lookups`);
         for (const url of asked) {
@@ -197,6 +202,37 @@ test('the log says what a search cost, never what was searched for', async () =>
     assert.equal(entry.calls, 1);
     assert.equal(entry.route, '/api/shabad/search');
     assert.doesNotMatch(lines.join('\n'), /purakh|niranjan|ਸਪਨ/);
+});
+
+test('filters are passed to GurbaniNow only when set, and only those it can apply', async () => {
+    const refrain = SEARCHES.find(f => f.id === 'filter-writer')!;
+    const res = await askFor(refrain);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).hits[0].lineId, 'P5GK');
+    assert.ok(asked.length > 0 && asked.every(url => new URL(url).searchParams.get('writer') === '5'));
+    assert.ok(asked.every(url => !/[?&](raag|ang)=/.test(url)));
+
+    asked = [];
+    await askFor(SEARCHES.find(f => f.id === 'filter-span')!);
+    assert.ok(asked.length > 0 && asked.every(url => !/[?&](writer|raag|ang)=/.test(url)), 'a span is cut here');
+
+    asked = [];
+    await askFor(SEARCHES.find(f => f.id === 'filter-one-ang')!);
+    assert.ok(asked.length > 0 && asked.every(url => new URL(url).searchParams.get('ang') === '1'));
+
+    asked = [];
+    await ask('So Purakh Niranjan', undefined, { w: '999', r: 'x', from: '-4' });
+    assert.deepEqual(asked, [`https://api.gurbaninow.com/v2/search/${encodeURIComponent('ਸਪਨ')}?searchtype=0&results=50&source=1`], 'unknown filters are no filters');
+});
+
+test('a chosen match decides how the text is read, whatever `as` says', async () => {
+    const start = SEARCHES.find(f => f.id === 'match-start')!;
+    const res = await ask(inputOf(start), 'words', { m: 'start' });
+    const body = await res.json();
+    assert.equal(body.kind, 'gurmukhi');
+    assert.deepEqual(asked, [`https://api.gurbaninow.com/v2/search/${encodeURIComponent('ਅਸਜਸ')}?searchtype=0&results=50&source=1`]);
+    assert.ok(body.hits.some((h: { lineId: string }) => h.lineId === '1EA2'));
+    assert.equal(res.headers.get('cache-control'), FOUND_CACHE);
 });
 
 test('every error code the search answers with has words in all three languages', () => {
