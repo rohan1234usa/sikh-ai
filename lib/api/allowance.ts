@@ -1,6 +1,7 @@
 // SERVER-ONLY: how much one visitor uses the AI routes, quote checking,
-// Shabad Search and error reports on this server: requests in a minute, and
-// in a UTC day requests, or characters for read-aloud and Compare.
+// Shabad Search and the chat's shabad lookup, Seva's calendar files and
+// refresh, and error and policy reports on this server: requests in a minute,
+// and in a UTC day requests, or characters for read-aloud and Compare.
 // A backup for the firewall's rate limit (README, Running in production,
 // step 3): it holds while that rule is off or only logging, and it counts a
 // whole day, which the firewall can't on the Hobby plan.
@@ -93,6 +94,14 @@ export type Verdict =
 //   post counts, report or not, and the server sends at most 30 visitors'
 //   reports a day on to Sentry (lib/errors/sentry.ts), which takes 5,000 a
 //   month.
+// - A shabad looked up for the chat (/api/shabad?id=): an id GurbaniNow
+//   doesn't know is asked for afresh each time, from the 8,000 a day every
+//   shabad page shares, so one visitor's made-up ids could leave the pages
+//   not built yet without an answer. 300 leaves room for 26 such visitors.
+// - A Seva event's calendar file, and rebuilding its pages after a change:
+//   each can cost a Firestore read, and a rebuild clears cached pages. Far
+//   more than anyone adds or changes; past it, a change shows within minutes.
+// - Policy reports (app/api/csp-report): up to 20 log lines each.
 export const VISITOR_LIMITS = {
     chat: { perMinute: 10, perDay: 300 },
     verify: { perMinute: 10, perDay: 100 },
@@ -104,6 +113,10 @@ export const VISITOR_LIMITS = {
     crosscheck: { perMinute: 5, perDay: 2_500 },
     search: { perMinute: 20, perDay: 300 },
     errorReport: { perMinute: 10, perDay: 100 },
+    shabad: { perMinute: 20, perDay: 300 },
+    sevaCalendar: { perMinute: 20, perDay: 300 },
+    sevaRefresh: { perMinute: 20, perDay: 300 },
+    cspReport: { perMinute: 20, perDay: 200 },
 } as const satisfies Record<string, Limits>;
 export type Feature = keyof typeof VISITOR_LIMITS;
 
@@ -112,8 +125,8 @@ export type Feature = keyof typeof VISITOR_LIMITS;
 // dictionary's for the same code (lib/i18n/dictionaries/en.ts), or for Talk's
 // two routes its page's own (lib/i18n/talk/en.ts); a test holds them equal.
 // It's for the logs and for a page loaded before a code existed. The
-// quote check, Compare and error reports don't show their errors, so theirs
-// are for logs.
+// quote check, Compare, error and policy reports, a shabad for the chat and
+// Seva's two routes don't show their errors, so theirs are for logs.
 export const REFUSALS: Record<Feature, Record<Window, { code: string; error: string }>> = {
     chat: {
         minute: { code: 'chat_busy', error: 'SikhAI is very busy right now. Please wait a minute and try again.' },
@@ -156,6 +169,22 @@ export const REFUSALS: Record<Feature, Record<Window, { code: string; error: str
     errorReport: {
         minute: { code: 'error_report_busy', error: 'Too many error reports. Please wait a minute.' },
         day: { code: 'error_report_limit', error: "Today's limit for error reports is reached." },
+    },
+    shabad: {
+        minute: { code: 'shabad_busy', error: 'Too many shabads. Please wait a minute.' },
+        day: { code: 'shabad_limit', error: "Today's limit for shabads is reached." },
+    },
+    sevaCalendar: {
+        minute: { code: 'calendar_busy', error: 'Too many calendar files. Please wait a minute.' },
+        day: { code: 'calendar_limit', error: "Today's limit for calendar files is reached." },
+    },
+    sevaRefresh: {
+        minute: { code: 'refresh_busy', error: 'Too many changes. Please wait a minute.' },
+        day: { code: 'refresh_limit', error: "Today's limit for changes is reached." },
+    },
+    cspReport: {
+        minute: { code: 'csp_report_busy', error: 'Too many policy reports. Please wait a minute.' },
+        day: { code: 'csp_report_limit', error: "Today's limit for policy reports is reached." },
     },
 };
 
@@ -266,6 +295,10 @@ export const allowances: Record<Feature, Allowance> = {
     crosscheck: visitorAllowance(VISITOR_LIMITS.crosscheck),
     search: visitorAllowance(VISITOR_LIMITS.search),
     errorReport: visitorAllowance(VISITOR_LIMITS.errorReport),
+    shabad: visitorAllowance(VISITOR_LIMITS.shabad),
+    sevaCalendar: visitorAllowance(VISITOR_LIMITS.sevaCalendar),
+    sevaRefresh: visitorAllowance(VISITOR_LIMITS.sevaRefresh),
+    cspReport: visitorAllowance(VISITOR_LIMITS.cspReport),
 };
 
 let unaddressed = false;

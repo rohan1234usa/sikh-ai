@@ -2,6 +2,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { spendDay } from '../helpers/routes';
 
 // GurbaniNow is stubbed: each test says what it answers, and every URL asked
 // for is recorded.
@@ -198,4 +199,15 @@ test("page traffic never spends the quote checker's daily allowance", async () =
     for (let i = 0; i < 3001; i++) await fetchAngPayload(1);
     // …and the checker still gets its answer.
     assert.notEqual(await gurbaniNow.fetchAng(1), null);
+});
+
+test("a visitor past the day's shabads is refused before GurbaniNow is asked, and the Angs still answer", async () => {
+    spendDay('shabad', '203.0.113.91');
+    const visitor = { 'x-forwarded-for': '203.0.113.91' };
+    const res = await ofShabad('823', visitor);
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).code, 'shabad_limit');
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(asked, []);
+    assert.equal((await shabad(new Request('http://local/api/shabad?query=1', { headers: visitor }))).status, 200);
 });

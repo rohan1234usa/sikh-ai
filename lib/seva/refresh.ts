@@ -5,8 +5,9 @@
 // The route has no way to know who's asking, so it believes only Firestore:
 // it re-reads the event, uncached, and acts only if Firestore itself last
 // wrote it moments ago, or it's no longer public. Anyone can call it, but it
-// only ever does what a real, recent change would have done, and the
-// firewall limits how often (20 a minute per address). The board's list is
+// only ever does what a real, recent change would have done, only from this
+// site's own pages (lib/api/guard.ts), and only so often for one visitor
+// (sevaRefresh in lib/api/allowance.ts). The board's list is
 // refreshed for a change to a public event, or for one no longer public that
 // the list still shows (just hidden): a stream of made-up ids costs one read
 // each and refreshes nothing shared, and nor does a hidden event once the

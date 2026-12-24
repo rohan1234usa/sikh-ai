@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { limitVisitor } from '@/lib/api/allowance';
 import { refuseCrossSite } from '@/lib/api/guard';
 import { MAX_ANG, SGGS_SOURCE_ID } from '@/lib/gurbani/citations';
 import { fetchAngPayload, fetchShabad } from '@/lib/gurbani/gurbaninow';
@@ -23,6 +24,10 @@ async function shabadForChat(request: Request, id: string) {
   if (!isGurbaniId(id)) {
     return NextResponse.json({ error: 'Not a shabad id', code: 'invalid_query' }, { status: 400, headers: NO_STORE });
   }
+  // One visitor's too many (lib/api/allowance.ts). A shabad the CDN has never
+  // gets this far.
+  const limited = limitVisitor(request, 'shabad');
+  if (limited) return limited;
   const shabad = await fetchShabad(id);
   if (!shabad) {
     return NextResponse.json({ error: 'Could not reach the Gurbani source', code: 'source_error' }, { status: 502, headers: NO_STORE });

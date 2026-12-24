@@ -1,8 +1,10 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { limitVisitor } from '@/lib/api/allowance';
+import { refuseCrossSite } from '@/lib/api/guard';
 import { LANGS } from '@/lib/i18n/config';
 import { logRouteError, withRequestLog } from '@/lib/log';
-import { SEVA_UPCOMING_TAG, eventHref, eventTag } from '@/lib/seva/config';
+import { SEVA_UPCOMING_TAG, eventHref, eventTag, isEventId } from '@/lib/seva/config';
 import { refreshAfterChange } from '@/lib/seva/refresh';
 import { fetchEvent, fetchUpcomingEvents } from '@/lib/seva/server';
 
@@ -15,12 +17,20 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 async function handlePost(req: Request) {
     try {
+        // Another site's page, or a post that isn't JSON: refused before the
+        // body is read (lib/api/guard.ts).
+        const refused = refuseCrossSite(req);
+        if (refused) return refused;
         const raw = await req.text();
         let body: unknown = null;
         if (raw.length <= MAX_BODY_CHARS) {
             try { body = JSON.parse(raw); } catch { /* answered below */ }
         }
         const id = body !== null && typeof body === 'object' && !Array.isArray(body) ? (body as { id?: unknown }).id : undefined;
+        // One visitor's too many (lib/api/allowance.ts), counted only once
+        // Firestore would be asked.
+        const limited = isEventId(id) ? limitVisitor(req, 'sevaRefresh') : null;
+        if (limited) return limited;
         const result = await refreshAfterChange(id, {
             fetchFresh: (eventId) => fetchEvent(eventId, { fresh: true }),
             refreshEvent: (eventId) => {
