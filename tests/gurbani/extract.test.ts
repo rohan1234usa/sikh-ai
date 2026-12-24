@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { hasGurmukhiRun } from '@/lib/gurbani/citations';
+import { MAX_VERIFY_CHARS, hasGurmukhiRun } from '@/lib/gurbani/citations';
 import { extractQuotes, isPunjabiReply } from '@/lib/gurbani/extract';
 import type { GurbaniLine } from '@/lib/gurbani/gurbaninow';
 import { replies, reply } from './helpers';
@@ -156,4 +156,31 @@ test('the verify gate lets through everything the extractor would quote', () => 
     assert.ok(extractQuotes(commas, BILINGUAL).length > 0);
     assert.ok(hasGurmukhiRun(commas), 'a comma between words must not switch the whole check off');
     assert.ok(!hasGurmukhiRun('Just English here.'));
+});
+
+// Anyone can post any text to /api/chat/verify, and a shared chat's text can
+// be anyone's. Spaces after "Ang" once took time that grew with their cube:
+// 1,000 took 1.2 s, and the 20,000 the route takes would have taken hours. The
+// text is as long as the route takes, and the limit is far above what the
+// parser needs (a few ms) and far below what any of these took before.
+test('text made to be slow to read is read as quickly as any other', () => {
+    const n = MAX_VERIFY_CHARS;
+    const pad = (before: string, after: string) => before + ' '.repeat(n - before.length - after.length) + after;
+    const hostile: Record<string, string> = {
+        'spaces after an English Ang': pad(`${TUK}\n(Ang`, 'x'),
+        'spaces after a Punjabi Ang': pad(`${TUK} ਅੰਗ`, 'x'),
+        'spaces between an Ang and its quote': pad('Ang 5:'.repeat(12), `x${TUK}`),
+        'a line of spaces': pad('', 'x'),
+        'one endless word': 'ਕ'.repeat(n),
+        'an Ang number, then spaces': pad(`${TUK}\nAng 5`, '-x'),
+        'Ang after Ang': 'Ang '.repeat(n / 4),
+    };
+    for (const [name, text] of Object.entries(hostile)) {
+        assert.ok(text.length <= n, name);
+        const started = performance.now();
+        hasGurmukhiRun(text);
+        extractQuotes(text, { limit: Infinity });
+        const ms = performance.now() - started;
+        assert.ok(ms < 500, `${name}: ${Math.round(ms)} ms`);
+    }
 });
