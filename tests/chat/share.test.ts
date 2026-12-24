@@ -1,9 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHARE_VERSION, buildShareSnapshot, newSinceShared, parseShareDoc, shareDocFor, shareToRecord, type ShareDoc } from '@/lib/chat/share';
+import { VISITOR_LIMITS } from '@/lib/api/allowance';
+import {
+    CHECK_GAP_MS, QUICK_CHECKS, SHARE_VERSION, buildShareSnapshot, checkSharedQuotes, newSinceShared, parseShareDoc, quotingReplies,
+    shareDocFor, shareToRecord, withCitations, type ShareDoc,
+} from '@/lib/chat/share';
 import type { ChatRecord } from '@/lib/chat/store/types';
 import type { Exchange } from '@/lib/chat/transcript';
+import type { Citation } from '@/lib/gurbani/citations';
 import { exchange, notice } from './helpers';
 import { meta } from './store-helpers';
 
@@ -32,17 +37,12 @@ test('a snapshot holds the answered exchanges, and a lens notice only where an a
     assert.equal(buildShareSnapshot(record([exchange('only a failure', { reply: { status: 'error' } })])), null);
 });
 
-test('a chat too long to share whole loses its oldest cards, then its oldest exchanges, and says so', () => {
+test('a chat too long to share whole loses its oldest exchanges, and says so', () => {
     const gurmukhi = 'ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ ਦਾਰੂ ਭੀ ਇਸੁ ਮਾਹਿ ॥ '.repeat(20);
-    const card = { quote: 'ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ', status: 'unverified' as const };
     const chat = record(Array.from({ length: 6 }, (_, i) =>
-        exchange(`Question ${i}`, { order: i + 1, reply: { text: gurmukhi, citations: [card, card, card] } })));
+        exchange(`Question ${i}`, { order: i + 1, reply: { text: gurmukhi } })));
 
-    const whole = buildShareSnapshot(chat)!;
-    const cardsGone = buildShareSnapshot(chat, utf8(whole.payload) - 50)!;
-    const firstCards = (parseShareDoc(docOf(cardsGone.payload))!.transcript[0] as Exchange).reply.citations;
-    assert.equal(firstCards, undefined, 'the oldest answer lost its cards first');
-    assert.equal(cardsGone.truncated, false);
+    assert.equal(buildShareSnapshot(chat)!.truncated, false);
 
     const small = buildShareSnapshot(chat, 6_000)!;
     assert.ok(utf8(small.payload) <= 6_000, 'measured in UTF-8, where Gurmukhi is 3 bytes a letter');
@@ -101,4 +101,68 @@ test("a link's public document holds the snapshot, its title and its times, and 
     // The rules accept this version and no other (firestore.rules, chatShareOk).
     const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
     assert.equal(Number(/function chatShareOk[\s\S]*?d\.v == (\d+)/.exec(rules)?.[1]), SHARE_VERSION);
+});
+
+// A shared document is whatever its writer's browser put in it.
+const TUK = 'ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ ਦਾਰੂ ਭੀ ਇਸੁ ਮਾਹਿ ॥';
+const cardFor = (quote: string): Citation => ({
+    quote, status: 'verified', exact: true,
+    line: { gurmukhi: quote, translation: 'Made up', ang: 1, lineNo: 1, shabadId: 'A', writer: '', writerGurmukhi: '', raag: '', raagGurmukhi: '', source: { id: 1, name: 'Sri Guru Granth Sahib Ji', nameGurmukhi: '' } },
+});
+const citationsIn = (chat: { transcript: ChatRecord['transcript'] }) =>
+    chat.transcript.map((e) => (e.kind === 'exchange' ? e.reply.citations : undefined));
+
+test("a snapshot holds no Gurbani cards, and a card written into a shared document is never shown", () => {
+    const chat = record([exchange('Q', { order: 1, reply: { text: TUK, citations: [cardFor(TUK)] } })]);
+    assert.doesNotMatch(buildShareSnapshot(chat)!.payload, /citations/);
+    const forged = JSON.stringify({ context: null, entries: chat.transcript, truncated: false });
+    assert.match(forged, /"status":"verified"/);
+    assert.deepEqual(citationsIn(parseShareDoc(docOf(forged))!), [undefined]);
+});
+
+test("a shared chat's cards are the server's, and go only to replies with the text that was checked", async () => {
+    // Both replies carry the same id, which a document's writer can choose.
+    const shared = parseShareDoc(docOf(JSON.stringify({
+        context: null,
+        entries: [
+            exchange('Real', { id: 'a', order: 1, reply: { id: 'same', text: TUK } }),
+            exchange('Plain', { id: 'b', order: 2, reply: { id: 'same', text: 'No Gurmukhi here.' } }),
+            exchange('Made up', { id: 'c', order: 3, reply: { id: 'same', text: `${TUK} ਕੁਝ ਹੋਰ ਲਿਖਿਆ ॥` } }),
+        ],
+        truncated: false,
+    })))!;
+    const texts = quotingReplies(shared);
+    assert.deepEqual(texts, [TUK, `${TUK} ਕੁਝ ਹੋਰ ਲਿਖਿਆ ॥`], 'only replies that quote are checked');
+    const found = new Map<string, Citation[]>();
+    await checkSharedQuotes(texts, {
+        verify: async (text) => {
+            if (text !== TUK) throw new Error('offline');
+            return [cardFor(TUK)];
+        },
+        wait: async () => {},
+        signal: new AbortController().signal,
+        found: (text, citations) => found.set(text, citations),
+    });
+    assert.deepEqual(citationsIn(withCitations(shared, found)), [[cardFor(TUK)], undefined, undefined]);
+    assert.equal(withCitations(shared, new Map()), shared);
+});
+
+test("a long shared chat's checks stay under a visitor's limit, and stop when the page is left", async () => {
+    const waits: number[] = [];
+    const checked: string[] = [];
+    const page = new AbortController();
+    await checkSharedQuotes(Array.from({ length: 20 }, (_, i) => String(i)), {
+        verify: async (text) => {
+            checked.push(text);
+            if (text === '7') page.abort();
+            return [];
+        },
+        wait: async (ms) => { waits.push(ms); },
+        signal: page.signal,
+        found: () => assert.fail('no cards were found'),
+    });
+    assert.equal(checked.length, 8);
+    assert.deepEqual(waits, Array(8 - QUICK_CHECKS).fill(CHECK_GAP_MS));
+    // The most that can start inside any one minute.
+    assert.ok(QUICK_CHECKS + Math.floor(60_000 / CHECK_GAP_MS) < VISITOR_LIMITS.verify.perMinute);
 });

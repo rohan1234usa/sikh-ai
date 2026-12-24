@@ -8,9 +8,16 @@
 // it, users/{uid}/shares/{shareId} (store/firestorePlans.ts): that's how the
 // rules know who may refresh or end it, and how the account finds its links
 // when it's deleted.
+//
+// The document is written by the sharer's browser, so anyone signed in can put
+// anything in one. Its words are shown as a chat's words are, but its Gurbani
+// cards never are: a card says GurbaniNow has the line, which only this site's
+// server can say. So a snapshot holds none, any found in one are dropped, and
+// the page asks for them itself (checkSharedQuotes).
 
 import { sanitizeChatContext, type ChatContext } from './config';
 import { sanitizeTitle, type ChatMeta, type ShareRef } from './chatMeta';
+import { hasGurmukhiRun, type Citation } from '../gurbani/citations';
 import { hasText, normalizeTranscript, toStoredEntry, type Entry, type Exchange, type Notice, type Transcript } from './transcript';
 import type { ChatRecord } from './store/types';
 
@@ -44,6 +51,13 @@ export type SharedChat = {
     truncated: boolean;
 };
 
+// An entry without its reply's cards.
+function withoutCards(e: Entry): Entry {
+    if (e.kind !== 'exchange' || !e.reply.citations) return e;
+    const { citations: _dropped, ...reply } = e.reply;
+    return { ...e, reply };
+}
+
 const answered = (e: Exchange) => (e.reply.status === 'done' || e.reply.status === 'interrupted') && hasText(e.reply.text);
 const utf8 = (s: string) => new TextEncoder().encode(s).length;
 
@@ -58,14 +72,14 @@ function shareable(t: Transcript): Entry[] {
         } else if (answered(e)) {
             if (notice) out.push(notice);
             notice = null;
-            out.push(toStoredEntry(e));
+            out.push(withoutCards(toStoredEntry(e)));
         }
     }
     return out;
 }
 
-// Too long to share whole: the citation cards of the oldest answers go first,
-// then the oldest exchanges themselves, and the snapshot says it's partial.
+// Too long to share whole: the oldest exchanges go, and the snapshot says it's
+// partial.
 export function buildShareSnapshot(record: ChatRecord, maxBytes = MAX_SHARE_BYTES): Snapshot | null {
     let entries = shareable(record.transcript);
     if (!entries.some((e) => e.kind === 'exchange')) return null;
@@ -73,13 +87,6 @@ export function buildShareSnapshot(record: ChatRecord, maxBytes = MAX_SHARE_BYTE
     const encode = () => JSON.stringify({ context: record.context, entries, truncated } satisfies SharePayload);
     let payload = encode();
 
-    for (let i = 0; utf8(payload) > maxBytes && i < entries.length; i++) {
-        const e = entries[i];
-        if (e.kind !== 'exchange' || !e.reply.citations) continue;
-        const { citations: _dropped, ...reply } = e.reply;
-        entries = entries.map((x, j) => (j === i ? { ...e, reply } : x));
-        payload = encode();
-    }
     while (utf8(payload) > maxBytes && entries.filter((e) => e.kind === 'exchange').length > 1) {
         truncated = true;
         const firstExchange = entries.findIndex((e) => e.kind === 'exchange');
@@ -107,7 +114,7 @@ export function newSinceShared(record: ChatRecord, share: ShareRef): number {
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 // A share document read by anyone: untrusted, rebuilt like anything else
-// loaded (normalizeTranscript re-checks every entry and citation).
+// loaded (normalizeTranscript re-checks every entry), and without any cards.
 export function parseShareDoc(raw: unknown): SharedChat | null {
     if (!raw || typeof raw !== 'object') return null;
     const d = raw as Record<string, unknown>;
@@ -118,7 +125,7 @@ export function parseShareDoc(raw: unknown): SharedChat | null {
     } catch {
         return null;
     }
-    const transcript = normalizeTranscript(payload.entries);
+    const transcript = normalizeTranscript(payload.entries).map(withoutCards);
     if (!transcript.some((e) => e.kind === 'exchange')) return null;
     return {
         title: typeof d.title === 'string' ? sanitizeTitle(d.title) : '',
@@ -127,6 +134,51 @@ export function parseShareDoc(raw: unknown): SharedChat | null {
         context: sanitizeChatContext(payload.context),
         transcript,
         truncated: payload.truncated === true,
+    };
+}
+
+// The replies worth checking, each once, in the order they're read.
+export function quotingReplies(chat: SharedChat): string[] {
+    const texts = chat.transcript.flatMap((e) => (e.kind === 'exchange' && hasGurmukhiRun(e.reply.text) ? [e.reply.text] : []));
+    return [...new Set(texts)];
+}
+
+// The server checks ten replies a minute for one visitor (VISITOR_LIMITS.verify
+// in lib/api/allowance.ts). The first few go straight away, one after another,
+// and the rest far enough apart that no minute has more than nine.
+export const QUICK_CHECKS = 3;
+export const CHECK_GAP_MS = 10_000;
+
+// Checks a shared chat's quotes with this site's server, as the chat does its
+// own replies' (runtime.ts), and hands over each reply's cards as they come.
+// A check that fails leaves its reply without cards, and the rest go on.
+export async function checkSharedQuotes(texts: string[], deps: {
+    verify: (text: string, signal: AbortSignal) => Promise<Citation[]>;
+    wait: (ms: number, signal: AbortSignal) => Promise<void>;
+    signal: AbortSignal;
+    found: (text: string, citations: Citation[]) => void;
+}): Promise<void> {
+    const { signal } = deps;
+    for (const [i, text] of texts.entries()) {
+        if (i >= QUICK_CHECKS) await deps.wait(CHECK_GAP_MS, signal);
+        if (signal.aborted) return;
+        const citations = await deps.verify(text, signal).catch(() => []);
+        if (signal.aborted) return;
+        if (citations.length > 0) deps.found(text, citations);
+    }
+}
+
+// The chat with the cards found so far. They go by a reply's text, not its id:
+// ids come from the document, which could give a made-up reply the id of one
+// whose quotes are real.
+export function withCitations(chat: SharedChat, found: ReadonlyMap<string, Citation[]>): SharedChat {
+    if (found.size === 0) return chat;
+    return {
+        ...chat,
+        transcript: chat.transcript.map((e) => {
+            const citations = e.kind === 'exchange' ? found.get(e.reply.text) : undefined;
+            return e.kind === 'exchange' && citations ? { ...e, reply: { ...e.reply, citations } } : e;
+        }),
     };
 }
 

@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { limitVisitor } from "@/lib/api/allowance";
 import { refuseCrossSite } from "@/lib/api/guard";
-import { MAX_VERIFY_CHARS, hasGurmukhiRun } from "@/lib/gurbani/citations";
+import { MAX_VERIFY_CHARS, hasGurmukhiRun, type Citation } from "@/lib/gurbani/citations";
+import { extractQuotes } from "@/lib/gurbani/extract";
 import { verifyReply } from "@/lib/gurbani/verify";
 import { logRouteError, withRequestLog } from "@/lib/log";
 
@@ -17,6 +19,24 @@ const DEADLINE_MS = 8000;
 // wrapper; anything larger is not a chat reply.
 const MAX_BODY_CHARS = 2 * MAX_VERIFY_CHARS + 1000;
 const NO_STORE = { "Cache-Control": "no-store" };
+
+// Everyone who opens a shared chat has the same replies checked
+// (lib/chat/share.ts), and each check spends quote checking's daily allowance
+// even when the data cache has the lines. So answers are remembered, by a hash
+// of the text, and a repeat costs nothing. Only an answer with a card for
+// every quote: one without may be missing it because GurbaniNow was down.
+const MAX_MEMO_ENTRIES = 200;
+const memo = new Map<string, Citation[]>();
+
+function remember(key: string, text: string, citations: Citation[]): void {
+  if (!extractQuotes(text).every(({ quote }) => citations.some((c) => c.quote === quote))) return;
+  // Oldest first: a Map keeps the order its keys were added in.
+  if (memo.size >= MAX_MEMO_ENTRIES) {
+    const oldest = memo.keys().next().value;
+    if (oldest !== undefined) memo.delete(oldest);
+  }
+  memo.set(key, citations);
+}
 
 async function handlePost(req: Request) {
   try {
@@ -42,6 +62,9 @@ async function handlePost(req: Request) {
     }
     // Most replies quote nothing; answer those without any lookup.
     if (!hasGurmukhiRun(text)) return NextResponse.json({ citations: [] }, { headers: NO_STORE });
+    const key = createHash("sha256").update(text).digest("base64url");
+    const known = memo.get(key);
+    if (known) return NextResponse.json({ citations: known }, { headers: NO_STORE });
     // One visitor's too many (lib/api/allowance.ts), counted only once a
     // lookup is coming.
     const limited = limitVisitor(req, "verify");
@@ -49,6 +72,7 @@ async function handlePost(req: Request) {
 
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(DEADLINE_MS)]);
     const citations = await verifyReply(text, { signal });
+    remember(key, text, citations);
     return NextResponse.json({ citations }, { headers: NO_STORE });
   } catch (error) {
     // Never the reply text — only what went wrong.

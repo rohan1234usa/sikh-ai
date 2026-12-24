@@ -9,18 +9,21 @@ import { postJson, spendDay } from '../helpers/routes';
 // What the verifier makes of real answers is tests/gurbani/verify.test.ts.
 const realFetch = globalThis.fetch;
 let asked: string[] = [];
+let answer: (url: string) => Response;
+const DOWN = () => new Response('unavailable', { status: 503 });
 let POST: (req: Request) => Promise<Response>;
 
 before(async () => {
     process.env.APP_LOG = 'off';
     globalThis.fetch = (async (input: RequestInfo | URL) => {
-        asked.push(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
-        return new Response('unavailable', { status: 503 });
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        asked.push(url);
+        return answer(url);
     }) as typeof fetch;
     ({ POST } = await import('@/app/api/chat/verify/route'));
 });
 after(() => { globalThis.fetch = realFetch; });
-beforeEach(() => { asked = []; });
+beforeEach(() => { asked = []; answer = DOWN; });
 
 const verify = (body: unknown, headers: Record<string, string> = {}) =>
     POST(postJson('http://local/api/chat/verify', body, headers));
@@ -88,4 +91,25 @@ test("past the day's limit a visitor's quotes aren't looked up; a reply with not
     assert.deepEqual(asked, []);
     const plain = await verify({ text: 'Seva is selfless service.' }, visitor);
     assert.deepEqual(await plain.json(), { citations: [] });
+});
+
+test('a reply checked in full is remembered, for every visitor; one with a quote left unanswered is asked about again', async () => {
+    const line = 'ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ ਦਾਰੂ ਭੀ ਇਸੁ ਮਾਹਿ ॥';
+    const text = `${line} (Ang 466)`;
+    const visitor = { 'x-forwarded-for': '203.0.113.81' };
+    assert.deepEqual(await (await verify({ text }, visitor)).json(), { citations: [] }, 'the source is down');
+    const before = asked.length;
+    assert.ok(before > 0);
+
+    answer = () => Response.json({ source: { id: 1, english: 'Sri Guru Granth Sahib Ji' }, page: [{ line: { id: 'X1', gurmukhi: { unicode: line } } }] });
+    const first = await (await verify({ text }, visitor)).json();
+    assert.equal(first.citations[0].status, 'verified');
+    const looked = asked.length;
+    assert.ok(looked > before, 'nothing was remembered while it was down');
+
+    spendDay('verify', '203.0.113.82');
+    const again = await verify({ text }, { 'x-forwarded-for': '203.0.113.82' });
+    assert.equal(again.status, 200, 'an answer that costs nothing is not counted');
+    assert.deepEqual(await again.json(), first);
+    assert.equal(asked.length, looked, 'and nothing is looked up again');
 });

@@ -18,6 +18,7 @@ import { QuestionBubble } from '../chat/Bubbles';
 import ReplyMessage from '../chat/ChatMessage';
 import NoticeDivider from '../chat/NoticeDivider';
 import { storeFor, useChatHomes } from '../chat/useChatHomes';
+import { useCheckedQuotes } from './useCheckedQuotes';
 
 type State = { status: 'loading' } | { status: 'missing' } | { status: 'error' } | { status: 'ready'; chat: SharedChat };
 
@@ -70,6 +71,7 @@ export default function SharedChatView({ shareId }: { shareId: string }) {
     };
 
     const shown: State = valid ? state : { status: 'missing' };
+    const checked = useCheckedQuotes(shown.status === 'ready' ? shown.chat : null);
 
     // A new chat of the reader's own, starting from this one.
     const continueChat = async (chat: SharedChat) => {
@@ -121,7 +123,7 @@ export default function SharedChatView({ shareId }: { shareId: string }) {
         );
     }
 
-    const { chat } = shown;
+    const chat = checked ?? shown.chat;
     return (
         <main className="flex-1">
             <article className="mx-auto w-full max-w-3xl px-4 py-8 md:py-12">
