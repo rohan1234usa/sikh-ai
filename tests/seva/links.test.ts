@@ -82,3 +82,18 @@ test('a description is cut at a word, and a page is indexed until its event ends
     assert.ok(indexable(e, e.endsAt - 1));
     assert.ok(!indexable(e, e.endsAt));
 });
+
+test("no event text can add a line to its calendar file, whatever a calendar takes for the end of one", () => {
+    const linesWith = (text: string) => buildIcs(event({ title: text }), { url: 'https://sikhai.vercel.app/seva/x', description: text, location: text })
+        .replace(/\r\n /g, '').split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
+    const evil = ['\r', '\n', '\r\n', '\v', '\f', '\x1c', '\x85', '\u2028', '\u2029'].map((end) => `a${end}ATTACH:https://evil.example`).join('');
+    const names = (lines: string[]) => lines.map((line) => line.split(/[:;]/)[0]);
+    assert.deepEqual(names(linesWith(evil)), names(linesWith('Langar')));
+    assert.equal(escapeText('one\rtwo\u2028three\x00\x07'), 'one\\ntwo\\nthree');
+    assert.equal(escapeText('a\tb'), 'a\tb', 'a tab is allowed');
+});
+
+test('a contact can only be an address to write to, never a message with someone added', () => {
+    assert.equal(contactHref('a@b.org?bcc=c%40d.org&body=hi'), 'mailto:a@b.org%3Fbcc%3Dc%2540d.org%26body%3Dhi');
+    assert.equal(contactHref('jas.kaur+seva@example.org'), 'mailto:jas.kaur%2Bseva@example.org');
+});

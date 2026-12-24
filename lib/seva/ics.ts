@@ -8,8 +8,14 @@ import type { SevaEvent } from './model';
 import { utcStamp } from './links';
 
 // Text escaped as the format asks: backslash, semicolon, comma and newline.
+// A host can write anything in an event, and some calendars end a line at more
+// than a newline: a lone carriage return, say, would let a title add lines of
+// its own to the file. So every kind of line break becomes one newline, and
+// the format allows no other control character but a tab.
+const LINE_BREAK = /\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/g;
+const CONTROL = /[\x00-\x08\x0e-\x1f\x7f-\x9f]/g;
 export const escapeText = (s: string) =>
-    s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(LINE_BREAK, '\\n').replace(CONTROL, '');
 
 const encoder = new TextEncoder();
 
