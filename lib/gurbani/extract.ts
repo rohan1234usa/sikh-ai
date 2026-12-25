@@ -27,7 +27,11 @@ export function isPunjabiReply(text: string): boolean {
     return gurmukhiLetterShare(text) >= 0.5;
 }
 
-const BLANK = /^\s*(?:>\s*)*(?:[-*_]{3,})?\s*$/;
+// These read text anyone can send (/api/chat/verify, a shared chat), so each
+// takes time in step with its length: no two parts side by side can match the
+// same characters. ANG_EN once had three \s* in a row, and a few thousand
+// spaces after "Ang" held a server for minutes. A test times them all.
+const BLANK = /^\s*(?:>\s*)*(?:[-*_]{3,}\s*)?$/;
 const HEADING = /^\s*(?:>\s*)*#{1,6}\s/;
 const LIST_START = /^\s*(?:>\s*)*(?:\d{1,2}[.)]|[-*+])\s+/;
 const RUN = /\p{Script=Gurmukhi}(?:[\p{Script=Gurmukhi}\p{M}।॥​-‍﻿0-9 \t ,;]|(?!\p{Script=Latin})\p{L})*/gu;
@@ -37,11 +41,11 @@ const HEADER = /(?:ਮਹਲਾ|ਮਃ|ਮਹਲੁ)\s*[੦-੯0-9]/; // ਮਹ�
 // the meaning with the tuk's verse number ("… ਸਿਮਰਨ ਕਰ ॥੧॥"), and 3.8 Flash
 // does just that in a line-by-line answer, so the ॥ there is no verse claim.
 const GLOSS = /^\s*(?:>\s*)*(?:(?:\d{1,2}[.)]|[-*+])\s+)?(?:ਅਰਥ|ਪਦ ?ਅਰਥ|ਭਾਵ(?: ?ਅਰਥ)?|ਭਾਵਾਰਥ|ਵਿਆਖਿਆ)\s*:/;
-const ANG_EN = /\b(?:Ang|Ank|Panna)\b\.?\s*(?:No\.?|Number)?\s*[:#]?\s*(\d{1,4})\b(?!\s*[-–—]\s*\d)/giu;
-const ANG_PA = /(?:ਅੰਗ|ਪੰਨਾ|ਪੰਨੇ)\s*(?:ਨੰ[:.]?|ਨੰਬਰ)?\s*[:#]?\s*([੦-੯0-9]{1,4})(?![੦-੯0-9])(?!\s*[-–—]\s*[੦-੯0-9])/gu; // ਅੰਗ / ਪੰਨਾ / ਪੰਨੇ
+const ANG_EN = /\b(?:Ang|Ank|Panna)\b\.?\s*(?:(?:No\.?|Number)\s*)?(?:[:#]\s*)?(\d{1,4})\b(?!\s*[-–—]\s*\d)/giu;
+const ANG_PA = /(?:ਅੰਗ|ਪੰਨਾ|ਪੰਨੇ)\s*(?:(?:ਨੰ[:.]?|ਨੰਬਰ)\s*)?(?:[:#]\s*)?([੦-੯0-9]{1,4})(?![੦-੯0-9])(?!\s*[-–—]\s*[੦-੯0-9])/gu; // ਅੰਗ / ਪੰਨਾ / ਪੰਨੇ
 // A lead-in never runs past the end of a sentence (. ! ? or a danda then a
 // space): "... on Ang 12. Elsewhere Guru Ji writes:" gives no Ang to the quote.
-const LEAD_IN = /^(?:(?![.!?।]\s)[^\n]){0,80}:\s*(?:\n\s*(?:>\s*)*)?["“'‘>\s]*$/;
+const LEAD_IN = /^(?:(?![.!?।]\s)[^\n]){0,80}:["“'‘>\s]*$/;
 
 // Words that make up greetings and titles; a segment made only of these is
 // never checked. Compared as loose keys so every spelling variant counts.

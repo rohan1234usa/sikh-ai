@@ -1,6 +1,6 @@
 // SERVER-ONLY: refuses a request that another website's page sent, before it
-// costs anything. The AI routes, quote checking, Shabad Search and error
-// reports call it first thing.
+// costs anything. The AI routes, quote checking, Shabad Search, the chat's
+// shabad lookup, Seva's refresh and error reports call it first thing.
 //
 // Any site's page can make its visitors' browsers send requests here. The
 // browser hides the answer from that page, but the request still runs, so a

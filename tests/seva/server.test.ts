@@ -2,6 +2,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RECENT_MS, refreshAfterChange, type RefreshDeps } from '@/lib/seva/refresh';
 import { fetchEvent, fetchUpcomingEvents, sevaProject } from '@/lib/seva/server';
+import { postJson, spendDay } from '../helpers/routes';
 import { ID, event } from './helpers';
 
 process.env.APP_LOG = 'off';
@@ -143,4 +144,32 @@ test('the calendar route answers a calendar file for an event, and codes otherwi
     const failed = await GET(new Request(`http://local/api/seva/ics?id=${ID}`));
     assert.equal(failed.status, 502);
     assert.equal(failed.headers.get('cache-control'), 'no-store');
+});
+
+test("the calendar and refresh routes ask Firestore nothing for a visitor past the day's limit", async () => {
+    const { GET } = await import('@/app/api/seva/ics/route');
+    const { POST } = await import('@/app/api/seva/refresh/route');
+    answer = () => new Response('{}', { status: 404 });
+    spendDay('sevaCalendar', '203.0.113.92');
+    spendDay('sevaRefresh', '203.0.113.92');
+    const visitor = { 'x-forwarded-for': '203.0.113.92' };
+    const calendar = await GET(new Request(`http://local/api/seva/ics?id=${ID}`, { headers: visitor }));
+    const refresh = await POST(postJson('http://local/api/seva/refresh', { id: ID }, visitor));
+    for (const [res, code] of [[calendar, 'calendar_limit'], [refresh, 'refresh_limit']] as const) {
+        assert.equal(res.status, 429);
+        assert.equal((await res.json()).code, code);
+        assert.equal(res.headers.get('cache-control'), 'no-store');
+    }
+    assert.deepEqual(calls, []);
+    assert.equal((await POST(postJson('http://local/api/seva/refresh', { id: 'x' }, visitor))).status, 400, 'junk costs nothing, so it is not counted');
+});
+
+test("only this site's pages can have an event's pages built again", async () => {
+    const { POST } = await import('@/app/api/seva/refresh/route');
+    for (const [headers, status] of [[{ 'sec-fetch-site': 'cross-site' }, 403], [{ 'content-type': 'text/plain' }, 415]] as const) {
+        const req = postJson('http://local/api/seva/refresh', { id: ID }, headers);
+        assert.equal((await POST(req)).status, status);
+        assert.equal(req.bodyUsed, false, 'refused before the body was read');
+    }
+    assert.deepEqual(calls, []);
 });

@@ -42,10 +42,23 @@ export type Citation = {
 // The separators match what the extractor treats as a word break (RUN in
 // ./extract), commas and zero-width joiners included — a gate that turned away
 // text the extractor would quote would skip the check with nothing to show.
-const GURMUKHI_RUN = /(?:[਀-੿]+[\s।॥,;​-‍﻿]+){2}[਀-੿]/;
+//
+// Counted word by word rather than with one pattern for all three, which would
+// start again at every letter: this runs on whatever anyone posts, before the
+// visitor is counted, and 20,000 letters without a space took it 1.7 s.
+const GURMUKHI_WORD = /[\u0A00-\u0A7F]+[\s\u0964\u0965,;\u200B-\u200D\uFEFF]*/g;
 
 export function hasGurmukhiRun(text: string): boolean {
-    return GURMUKHI_RUN.test(text);
+    let words = 0;
+    let end = -1;
+    for (const m of text.matchAll(GURMUKHI_WORD)) {
+        // Only a word that starts where the last one's separators ended is
+        // next to it.
+        words = m.index === end ? words + 1 : 1;
+        if (words === 3) return true;
+        end = m.index + m[0].length;
+    }
+    return false;
 }
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');

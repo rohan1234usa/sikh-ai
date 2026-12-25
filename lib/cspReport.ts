@@ -41,10 +41,19 @@ function directive(value: unknown): string {
     return typeof value === 'string' && KEYWORD.test(value) ? value : 'unknown';
 }
 
+// Any site can name this one's address in a policy of its own, and browsers
+// send those reports here too, unasked. A page on another host isn't news. A
+// document with no address of its own (path, above) can't be told apart.
+function isElsewhere(page: unknown, host: string): boolean {
+    if (typeof page !== 'string' || !/^https?:/i.test(page)) return false;
+    return !URL.canParse(page) || new URL(page).host !== host.toLowerCase();
+}
+
 type Fields = Record<string, unknown>;
 const asFields = (v: unknown): Fields | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Fields) : null);
 
-export function summarizeCspReports(body: unknown): CspViolation[] {
+// `host` is this site's, as the request names it; without one, every report counts.
+export function summarizeCspReports(body: unknown, host: string | null = null): CspViolation[] {
     const raw: Fields[] = [];
     if (Array.isArray(body)) {
         for (const report of body) {
@@ -56,7 +65,7 @@ export function summarizeCspReports(body: unknown): CspViolation[] {
         const b = asFields(asFields(body)?.['csp-report']);
         if (b) raw.push({ directive: b['effective-directive'] ?? b['violated-directive'], blocked: b['blocked-uri'], page: b['document-uri'] });
     }
-    return raw.slice(0, MAX_REPORTS_PER_REQUEST).map((r) => ({
+    return raw.filter((r) => !host || !isElsewhere(r.page, host)).slice(0, MAX_REPORTS_PER_REQUEST).map((r) => ({
         directive: directive(r.directive),
         blocked: origin(r.blocked),
         page: path(r.page),

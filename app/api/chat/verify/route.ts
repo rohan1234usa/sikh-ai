@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { limitVisitor } from "@/lib/api/allowance";
 import { refuseCrossSite } from "@/lib/api/guard";
-import { MAX_VERIFY_CHARS, hasGurmukhiRun } from "@/lib/gurbani/citations";
-import { verifyReply } from "@/lib/gurbani/verify";
+import { MAX_VERIFY_CHARS, hasGurmukhiRun, type Citation } from "@/lib/gurbani/citations";
+import { checkReply } from "@/lib/gurbani/verify";
 import { logRouteError, withRequestLog } from "@/lib/log";
 
 // Checks the Gurbani a finished chat reply quotes against GurbaniNow. No
@@ -17,6 +18,25 @@ const DEADLINE_MS = 8000;
 // wrapper; anything larger is not a chat reply.
 const MAX_BODY_CHARS = 2 * MAX_VERIFY_CHARS + 1000;
 const NO_STORE = { "Cache-Control": "no-store" };
+
+// Everyone who opens a shared chat has the same replies checked
+// (lib/chat/share.ts), and each check spends quote checking's daily allowance
+// even when the data cache has the lines. So answers are remembered, by a hash
+// of the text, and a repeat costs nothing. Only final ones: with GurbaniNow
+// down, a card may be missing that the next check would find.
+const MAX_MEMO_ENTRIES = 200;
+const memo = new Map<string, Citation[]>();
+
+// Each answer is moved to the end when it's used, so the first is the one used
+// longest ago.
+function remember(key: string, citations: Citation[]): void {
+  memo.delete(key);
+  memo.set(key, citations);
+  if (memo.size > MAX_MEMO_ENTRIES) {
+    const oldest = memo.keys().next().value;
+    if (oldest !== undefined) memo.delete(oldest);
+  }
+}
 
 async function handlePost(req: Request) {
   try {
@@ -42,13 +62,20 @@ async function handlePost(req: Request) {
     }
     // Most replies quote nothing; answer those without any lookup.
     if (!hasGurmukhiRun(text)) return NextResponse.json({ citations: [] }, { headers: NO_STORE });
+    const key = createHash("sha256").update(text).digest("base64url");
+    const known = memo.get(key);
+    if (known) {
+      remember(key, known);
+      return NextResponse.json({ citations: known }, { headers: NO_STORE });
+    }
     // One visitor's too many (lib/api/allowance.ts), counted only once a
     // lookup is coming.
     const limited = limitVisitor(req, "verify");
     if (limited) return limited;
 
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(DEADLINE_MS)]);
-    const citations = await verifyReply(text, { signal });
+    const { citations, final } = await checkReply(text, { signal });
+    if (final) remember(key, citations);
     return NextResponse.json({ citations }, { headers: NO_STORE });
   } catch (error) {
     // Never the reply text — only what went wrong.

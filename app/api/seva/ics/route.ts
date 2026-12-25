@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { limitVisitor } from '@/lib/api/allowance';
 import { getSevaCopy } from '@/lib/i18n/seva';
 import { parseLang } from '@/lib/i18n/config';
 import { fmt } from '@/lib/i18n/fmt';
@@ -27,6 +28,10 @@ async function handleGet(request: Request) {
     if (!isEventId(id)) {
         return NextResponse.json({ error: 'Invalid event', code: 'invalid_event' }, { status: 400, headers: NO_STORE });
     }
+    // One visitor's too many (lib/api/allowance.ts): an id with no event costs
+    // a Firestore read each time.
+    const limited = limitVisitor(request, 'sevaCalendar');
+    if (limited) return limited;
     const read = await fetchEvent(id);
     if (read.kind === 'missing') {
         return NextResponse.json({ error: 'No such event', code: 'event_not_found' }, { status: 404, headers: NO_STORE });
