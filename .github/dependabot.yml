@@ -1,6 +1,9 @@
 # Weekly, grouped update PRs. next, react and react-dom are pinned to exact
 # versions, so without these, patch and security releases only arrive when
 # someone bumps them by hand.
+#
+# package.json's override of @grpc/grpc-js is for Firebase below 13.5.0, which
+# asks for a line of it with known vulnerabilities. Drop it with that update.
 version: 2
 updates:
   - package-ecosystem: npm
