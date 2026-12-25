@@ -17,7 +17,7 @@
 
 import { sanitizeChatContext, type ChatContext } from './config';
 import { sanitizeTitle, type ChatMeta, type ShareRef } from './chatMeta';
-import { hasGurmukhiRun, type Citation } from '../gurbani/citations';
+import { MAX_VERIFY_CHARS, hasGurmukhiRun, type Citation } from '../gurbani/citations';
 import { hasText, normalizeTranscript, toStoredEntry, type Entry, type Exchange, type Notice, type Transcript } from './transcript';
 import type { ChatRecord } from './store/types';
 
@@ -137,34 +137,65 @@ export function parseShareDoc(raw: unknown): SharedChat | null {
     };
 }
 
+// How many of a shared chat's replies are checked. A document can hold a hundred
+// that quote, and a visitor has a hundred checks a day (VISITOR_LIMITS.verify in
+// lib/api/allowance.ts), their own chats' included.
+export const MAX_SHARED_CHECKS = 30;
+
 // The replies worth checking, each once, in the order they're read.
-export function quotingReplies(chat: SharedChat): string[] {
+export function quotingReplies(chat: Pick<SharedChat, 'transcript'>): string[] {
     const texts = chat.transcript.flatMap((e) => (e.kind === 'exchange' && hasGurmukhiRun(e.reply.text) ? [e.reply.text] : []));
-    return [...new Set(texts)];
+    return [...new Set(texts)].slice(0, MAX_SHARED_CHECKS);
 }
 
-// The server checks ten replies a minute for one visitor (VISITOR_LIMITS.verify
-// in lib/api/allowance.ts). The first few go straight away, one after another,
-// and the rest far enough apart that no minute has more than nine.
+// The server checks ten replies a minute for one visitor. The first few go
+// straight away, one after another, and the rest far enough apart that no
+// minute has more than nine.
 export const QUICK_CHECKS = 3;
 export const CHECK_GAP_MS = 10_000;
+// A check that got no answer (offline, or refused because many people on one
+// connection opened the link at once) is tried again once the minute that
+// refused it is over, this many times at most.
+export const RETRY_WAIT_MS = 60_000;
+export const MAX_RETRIES = 2;
 
-// Checks a shared chat's quotes with this site's server, as the chat does its
-// own replies' (runtime.ts), and hands over each reply's cards as they come.
-// A check that fails leaves its reply without cards, and the rest go on.
-export async function checkSharedQuotes(texts: string[], deps: {
-    verify: (text: string, signal: AbortSignal) => Promise<Citation[]>;
+// Resolves after `ms`, or at once when `signal` aborts.
+export const waitFor = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve();
+    const done = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', done);
+        resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done);
+});
+
+export type SharedCheckDeps = {
+    // The server's answer, or null (or an error) for none.
+    verify: (text: string, signal: AbortSignal) => Promise<Citation[] | null>;
     wait: (ms: number, signal: AbortSignal) => Promise<void>;
     signal: AbortSignal;
     found: (text: string, citations: Citation[]) => void;
-}): Promise<void> {
-    const { signal } = deps;
-    for (const [i, text] of texts.entries()) {
-        if (i >= QUICK_CHECKS) await deps.wait(CHECK_GAP_MS, signal);
-        if (signal.aborted) return;
-        const citations = await deps.verify(text, signal).catch(() => []);
-        if (signal.aborted) return;
-        if (citations.length > 0) deps.found(text, citations);
+};
+
+// Checks a shared chat's quotes with this site's server, as the chat does its
+// own replies' (runtime.ts), and hands over each reply's cards as they come.
+// A check that fails holds up none of the others.
+export async function checkSharedQuotes(texts: string[], { verify, wait, signal, found }: SharedCheckDeps): Promise<void> {
+    let left = texts;
+    for (let retry = 0; left.length > 0 && retry <= MAX_RETRIES; retry++) {
+        const unanswered: string[] = [];
+        for (const [i, text] of left.entries()) {
+            if (retry > 0) await wait(i === 0 ? RETRY_WAIT_MS : CHECK_GAP_MS, signal);
+            else if (i >= QUICK_CHECKS) await wait(CHECK_GAP_MS, signal);
+            if (signal.aborted) return;
+            const citations = await verify(text.slice(0, MAX_VERIFY_CHARS), signal).catch(() => null);
+            if (signal.aborted) return;
+            if (citations === null) unanswered.push(text);
+            else if (citations.length > 0) found(text, citations);
+        }
+        left = unanswered;
     }
 }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { VISITOR_LIMITS } from '@/lib/api/allowance';
 import {
-    CHECK_GAP_MS, QUICK_CHECKS, SHARE_VERSION, buildShareSnapshot, checkSharedQuotes, newSinceShared, parseShareDoc, quotingReplies,
+    CHECK_GAP_MS, MAX_RETRIES, MAX_SHARED_CHECKS, QUICK_CHECKS, RETRY_WAIT_MS, SHARE_VERSION, buildShareSnapshot, checkSharedQuotes, newSinceShared, parseShareDoc, quotingReplies,
     shareDocFor, shareToRecord, withCitations, type ShareDoc,
 } from '@/lib/chat/share';
 import type { ChatRecord } from '@/lib/chat/store/types';
@@ -165,4 +165,42 @@ test("a long shared chat's checks stay under a visitor's limit, and stop when th
     assert.deepEqual(waits, Array(8 - QUICK_CHECKS).fill(CHECK_GAP_MS));
     // The most that can start inside any one minute.
     assert.ok(QUICK_CHECKS + Math.floor(60_000 / CHECK_GAP_MS) < VISITOR_LIMITS.verify.perMinute);
+});
+
+test('a check that gets no answer is tried again after a minute, a few times at most, and holds up no other', async () => {
+    const run = async (answers: (text: string, nth: number) => Citation[] | null) => {
+        const asked: string[] = [];
+        const waits: number[] = [];
+        const found: string[] = [];
+        await checkSharedQuotes(['a', 'b', 'c'], {
+            verify: async (text) => {
+                asked.push(text);
+                return answers(text, asked.filter((x) => x === text).length);
+            },
+            wait: async (ms) => { waits.push(ms); },
+            signal: new AbortController().signal,
+            found: (text) => { found.push(text); },
+        });
+        return { asked, waits, found };
+    };
+    // Refused once, as when many people on one connection open a link.
+    const once = await run((text, nth) => (text !== 'a' && nth === 1 ? null : [cardFor(TUK)]));
+    assert.deepEqual(once, { asked: ['a', 'b', 'c', 'b', 'c'], waits: [RETRY_WAIT_MS, CHECK_GAP_MS], found: ['a', 'b', 'c'] });
+    // "No cards" is an answer.
+    assert.deepEqual((await run(() => [])).asked, ['a', 'b', 'c']);
+    const never = await run(() => null);
+    assert.equal(never.asked.length, 3 * (1 + MAX_RETRIES));
+    assert.deepEqual(never.found, []);
+});
+
+test("a shared chat made of quotes can't spend a reader's day of checks", () => {
+    const chat = parseShareDoc(docOf(JSON.stringify({
+        context: null,
+        entries: Array.from({ length: 100 }, (_, i) => exchange(`Q${i}`, { id: `e${i}`, order: i + 1, reply: { id: `r${i}`, text: `${TUK} ${i}` } })),
+        truncated: false,
+    })))!;
+    assert.equal(chat.transcript.length, VISITOR_LIMITS.verify.perDay);
+    assert.equal(quotingReplies(chat).length, MAX_SHARED_CHECKS);
+    // Read, then continued and checked again on the copy.
+    assert.ok(2 * MAX_SHARED_CHECKS < VISITOR_LIMITS.verify.perDay);
 });

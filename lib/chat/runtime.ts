@@ -11,8 +11,9 @@
 import { hasGurmukhiRun, MAX_VERIFY_CHARS, sanitizeCitations, type Citation } from '@/lib/gurbani/citations';
 import { MAX_REPLY_CHARS, type ChatContext, type LanguageId, type LensId, type ModeId, type Script } from './config';
 import { errorCodeFromResponse, settleReply, type HistoryTurn, type StreamOutcome } from './exchange';
+import { checkSharedQuotes, quotingReplies, waitFor } from './share';
 import { hasText, type Reply } from './transcript';
-import { storeErrorCode, type ChatStore } from './store/types';
+import { storeErrorCode, type ChatRecord, type ChatStore } from './store/types';
 
 // Exactly what POST /api/chat reads.
 export type ChatRequestBody = {
@@ -39,8 +40,10 @@ export type InflightReply = { chatId: string; exchangeId: string; reply: Reply; 
 export type RuntimeDeps = {
     fetch: typeof fetch;
     now: () => number;
-    // The Gurbani check of a finished reply; best effort, [] on any failure.
-    verify: (text: string, signal: AbortSignal) => Promise<Citation[]>;
+    // The Gurbani check of a finished reply; best effort, null for no answer.
+    verify: (text: string, signal: AbortSignal) => Promise<Citation[] | null>;
+    // The pause between a copied chat's checks; the tests pass their own.
+    wait?: (ms: number, signal: AbortSignal) => Promise<void>;
     // Called when a finished reply could not be saved (storage full, account
     // refused). The reply stays on screen for this visit.
     onSaveFailed?: (job: InflightReply, error: unknown) => void;
@@ -56,6 +59,10 @@ type Job = ReplyJob & {
     stoppedBy?: 'user' | 'signout' | 'discard';
 };
 
+// A chat continued from a share link whose quotes are still being checked:
+// the replies without cards yet, by exchange id.
+type Copy = { store: ChatStore; controller: AbortController; left: Map<string, Reply> };
+
 export class ReplyRuntime {
     // By reply id: a retry is a new attempt with a new id, so an old stream
     // finishing late can never clear the new one's state.
@@ -69,6 +76,7 @@ export class ReplyRuntime {
     private unsaved = new Map<string, InflightReply>();
     private listeners = new Set<() => void>();
     private verifications = new Map<string, AbortController>();
+    private copies = new Map<string, Copy>(); // by chat id
 
     constructor(private readonly deps: RuntimeDeps) {}
 
@@ -115,6 +123,7 @@ export class ReplyRuntime {
         // replaces must not attach its cards to this one. (Checks for other
         // exchanges carry on: the next question doesn't cancel the last's.)
         this.abortChecks(`${job.chatId}/${job.exchangeId}/`);
+        this.copies.get(job.chatId)?.left.delete(job.exchangeId);
         this.jobs.set(job.reply.id, full);
         this.publish();
         void this.run(full);
@@ -137,6 +146,7 @@ export class ReplyRuntime {
             job.controller.abort();
         }
         this.abortChecks(`${chatId}/`);
+        this.copies.get(chatId)?.controller.abort();
         this.publish();
     }
 
@@ -154,12 +164,38 @@ export class ReplyRuntime {
             job.stoppedBy = 'signout';
             job.controller.abort();
         }
+        for (const copy of this.copies.values()) if (copy.store === store) copy.controller.abort();
     }
 
     // The account refused a new chat and its copy now lives in this browser:
     // the reply already running for it saves there instead.
     retarget(chatId: string, store: ChatStore): void {
         for (const job of this.jobs.values()) if (job.chatId === chatId) job.store = store;
+    }
+
+    // A shared chat was continued, perhaps before its page had checked every
+    // quote, and that page is being left: the rest are checked from here, and
+    // their cards saved to the copy.
+    async checkCopy(store: ChatStore, { meta, transcript }: ChatRecord): Promise<void> {
+        const left = new Map<string, Reply>();
+        for (const e of transcript) if (e.kind === 'exchange' && !e.reply.citations) left.set(e.id, e.reply);
+        const unchecked = new Set([...left.values()].map((r) => r.text));
+        const texts = quotingReplies({ transcript }).filter((text) => unchecked.has(text));
+        if (texts.length === 0) return;
+        const copy: Copy = { store, controller: new AbortController(), left };
+        this.copies.set(meta.id, copy);
+        await checkSharedQuotes(texts, {
+            verify: this.deps.verify,
+            wait: this.deps.wait ?? waitFor,
+            signal: copy.controller.signal,
+            found: (text, citations) => {
+                for (const [exchangeId, reply] of left) {
+                    // Refused when the chat has gone: nothing to add them to.
+                    if (reply.text === text) void store.setCitations(meta.id, exchangeId, reply.id, citations).catch(() => {});
+                }
+            },
+        });
+        this.copies.delete(meta.id);
     }
 
     // pagehide: save what every reply has so far, as the page may be gone
@@ -253,13 +289,14 @@ export class ReplyRuntime {
 }
 
 // The browser's citation check: POST /api/chat/verify (lib/gurbani/verify.ts).
-export async function verifyOverHttp(text: string, signal: AbortSignal): Promise<Citation[]> {
+// null when the server didn't check: too many requests, or a failure.
+export async function verifyOverHttp(text: string, signal: AbortSignal): Promise<Citation[] | null> {
     const res = await fetch('/api/chat/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }),
         signal,
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     return sanitizeCitations((await res.json().catch(() => null))?.citations);
 }

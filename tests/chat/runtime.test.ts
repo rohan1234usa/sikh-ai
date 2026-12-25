@@ -6,7 +6,7 @@ import { LocalChatStore } from '@/lib/chat/store/local';
 import type { ChatState } from '@/lib/chat/store/types';
 import type { Exchange, Transcript } from '@/lib/chat/transcript';
 import type { Citation } from '@/lib/gurbani/citations';
-import { SIKHAI, ids } from './helpers';
+import { SIKHAI, exchange, ids } from './helpers';
 import { FakeStorage, UUID, meta, settle } from './store-helpers';
 
 // One /api/chat call the test controls: push text, end it, break it.
@@ -327,4 +327,44 @@ test('streamed pieces reach the view once per frame; the end shows at once', asy
     const afterEnd = published;
     for (const frame of frames.splice(0)) frame();
     assert.equal(published, afterEnd, 'a frame left over from the stream publishes nothing');
+});
+
+test("a shared chat continued before its quotes were checked gets the rest of its cards on the copy", async () => {
+    const TUK = 'ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ॥';
+    const card: Citation = { quote: TUK, status: 'unverified' };
+    const gates = new Map<string, (c: Citation[]) => void>();
+    const waiting = () => setup({ wait: async () => {}, verify: (text) => new Promise((resolve) => { gates.set(text, resolve); }) });
+    const copy = (n: number) => ({
+        meta: meta(0, { id: UUID(n) }),
+        context: null,
+        transcript: [
+            exchange('has cards', { id: 'a', order: 1, reply: { id: 'ra', text: `${TUK} 1`, citations: [card] } }),
+            exchange('waits', { id: 'b', order: 2, reply: { id: 'rb', text: `${TUK} 2` } }),
+            exchange('quotes nothing', { id: 'c', order: 3, reply: { id: 'rc', text: 'Seva.' } }),
+        ],
+    });
+    const cards = (s: ChatState) => exchangesIn(s).map((e) => e.reply.citations?.length ?? 0);
+
+    const t = waiting();
+    await t.store.importChat(copy(1));
+    const done = t.runtime.checkCopy(t.store, copy(1));
+    await settle();
+    assert.deepEqual([...gates.keys()], [`${TUK} 2`], 'only what has no cards yet');
+    gates.get(`${TUK} 2`)!([card]);
+    await done;
+    await settle();
+    assert.deepEqual(cards(t.store.getChat(UUID(1))), [1, 1, 0]);
+
+    // Signed out, or the chat deleted: nothing more is saved.
+    for (const end of ['stopFor', 'discardChat'] as const) {
+        const u = waiting();
+        await u.store.importChat(copy(2));
+        const ended = u.runtime.checkCopy(u.store, copy(2));
+        await settle();
+        if (end === 'stopFor') u.runtime.stopFor(u.store); else u.runtime.discardChat(UUID(2));
+        gates.get(`${TUK} 2`)!([card]);
+        await ended;
+        await settle();
+        assert.deepEqual(cards(u.store.getChat(UUID(2))), [1, 0, 0], end);
+    }
 });
