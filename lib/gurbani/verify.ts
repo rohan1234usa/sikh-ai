@@ -24,31 +24,35 @@ const MAX_PEEL_DEPTH = 2;
 type Session = {
     ang(n: number): Promise<GurbaniLine[] | null>;
     search(query: string, type: SearchType, results: number): Promise<GurbaniLine[] | null>;
+    // Whether the source has answered everything it was asked. Lookups past
+    // the budget were never asked, and wouldn't be the next time either.
+    answered(): boolean;
 };
 
 // One reply's view of the client: Ang pages memoized (two quotes citing Ang 3
 // share a fetch), every call counted against the budget.
 function session(client: GurbaniClient, maxOutbound: number, signal?: AbortSignal): Session {
     let calls = 0;
-    const take = () => {
-        if (signal?.aborted || calls >= maxOutbound) return false;
+    let answered = true;
+    const ask = async (lookup: () => Promise<GurbaniLine[] | null>) => {
+        if (calls >= maxOutbound) return null;
         calls++;
-        return true;
+        const lines = signal?.aborted ? null : await lookup();
+        if (lines === null) answered = false;
+        return lines;
     };
     const pages = new Map<number, Promise<GurbaniLine[] | null>>();
     return {
         ang(n) {
             let page = pages.get(n);
             if (!page) {
-                if (!take()) return Promise.resolve(null);
-                page = client.fetchAng(n, signal);
+                page = ask(() => client.fetchAng(n, signal));
                 pages.set(n, page);
             }
             return page;
         },
-        search(query, type, results) {
-            return take() ? client.searchLines(query, type, results, signal) : Promise.resolve(null);
-        },
+        search: (query, type, results) => ask(() => client.searchLines(query, type, results, signal)),
+        answered: () => answered,
     };
 }
 
@@ -198,15 +202,20 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
     return out;
 }
 
-export async function verifyReply(
-    text: string,
-    opts: { client?: GurbaniClient; signal?: AbortSignal; maxOutbound?: number; maxCitations?: number } = {},
-): Promise<Citation[]> {
+type VerifyOptions = { client?: GurbaniClient; signal?: AbortSignal; maxOutbound?: number; maxCitations?: number };
+
+export async function verifyReply(text: string, opts: VerifyOptions = {}): Promise<Citation[]> {
+    return (await checkReply(text, opts)).citations;
+}
+
+// The cards, and whether they're final: with a lookup unanswered, one may be
+// missing that a later check would find.
+export async function checkReply(text: string, opts: VerifyOptions = {}): Promise<{ citations: Citation[]; final: boolean }> {
     // The chat shows at most MAX_CITATIONS cards, so it checks that many
     // quotes; npm run eval:chat lifts both limits to score every quote.
     const limit = opts.maxCitations ?? MAX_CITATIONS;
     const quotes = extractQuotes(text, { punjabiReply: isPunjabiReply(text), limit });
-    if (quotes.length === 0) return [];
+    if (quotes.length === 0) return { citations: [], final: true };
     const s = session(opts.client ?? gurbaniNow, opts.maxOutbound ?? MAX_OUTBOUND, opts.signal);
     const perQuote = await mapLimit(quotes, CONCURRENCY, q =>
         verifyQuote({ text: q.quote, hasDanda: q.hasDanda, citedAng: q.angHint }, s));
@@ -221,5 +230,5 @@ export async function verifyReply(
         out.push(citation);
         if (out.length === limit) break;
     }
-    return out;
+    return { citations: out, final: s.answered() };
 }

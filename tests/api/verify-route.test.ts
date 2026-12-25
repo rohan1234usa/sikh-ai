@@ -93,15 +93,46 @@ test("past the day's limit a visitor's quotes aren't looked up; a reply with not
     assert.deepEqual(await plain.json(), { citations: [] });
 });
 
-test('a reply checked in full is remembered, for every visitor; one with a quote left unanswered is asked about again', async () => {
-    const line = 'ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ ਦਾਰੂ ਭੀ ਇਸੁ ਮਾਹਿ ॥';
-    const text = `${line} (Ang 466)`;
+// GurbaniNow answering its Ang pages, and every search either with nothing or
+// not at all.
+const LINE = 'ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ ਦਾਰੂ ਭੀ ਇਸੁ ਮਾਹਿ ॥';
+const ANG_466 = () => Response.json({ source: { id: 1, english: 'Sri Guru Granth Sahib Ji' }, page: [{ line: { id: 'X1', gurmukhi: { unicode: LINE } } }] });
+const NOTHING = () => Response.json({ error: 'Nothing Found! Please try again.' });
+const pages = (searches: () => Response) => (url: string) => (url.includes('/ang/') ? ANG_466() : searches());
+
+test('half a quote found, with the source down for the rest, is asked about again', async () => {
+    const text = `${LINE.slice(0, -1)}ਕਖਗ ਘਙਚ ਛਜਝ ਟਠਡ ॥ (Ang 466)`;
+    answer = pages(DOWN);
+    const half = await (await verify({ text })).json();
+    assert.deepEqual(half.citations.map((c: { status: string }) => c.status), ['verified'], 'the half on that Ang');
+
+    answer = pages(NOTHING);
+    const whole = await (await verify({ text })).json();
+    assert.deepEqual(whole.citations.map((c: { status: string }) => c.status), ['verified', 'unverified']);
+    const looked = asked.length;
+    assert.deepEqual(await (await verify({ text })).json(), whole);
+    assert.equal(asked.length, looked, 'now it is remembered');
+});
+
+test('an answer without a card is remembered too, once the source has given it', async () => {
+    // No danda, so a line GurbaniNow doesn't have gets no card.
+    const text = 'The words ਕਖਗ ਘਙਚ ਛਜਝ ਟਠਡ appear here.';
+    answer = NOTHING;
+    assert.deepEqual(await (await verify({ text })).json(), { citations: [] });
+    const looked = asked.length;
+    assert.ok(looked > 0);
+    assert.deepEqual(await (await verify({ text })).json(), { citations: [] });
+    assert.equal(asked.length, looked);
+});
+
+test('a reply checked in full is remembered, for every visitor; one the source left unanswered is asked about again', async () => {
+    const text = `${LINE} (Ang 466)`;
     const visitor = { 'x-forwarded-for': '203.0.113.81' };
     assert.deepEqual(await (await verify({ text }, visitor)).json(), { citations: [] }, 'the source is down');
     const before = asked.length;
     assert.ok(before > 0);
 
-    answer = () => Response.json({ source: { id: 1, english: 'Sri Guru Granth Sahib Ji' }, page: [{ line: { id: 'X1', gurmukhi: { unicode: line } } }] });
+    answer = ANG_466;
     const first = await (await verify({ text }, visitor)).json();
     assert.equal(first.citations[0].status, 'verified');
     const looked = asked.length;
