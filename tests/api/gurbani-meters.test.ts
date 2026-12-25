@@ -57,6 +57,13 @@ test('only Gurmukhi reaches the upstream URL: no Latin, and no wildcards', async
     assert.deepEqual(asked, [], 'nothing left to ask, so nothing is asked');
 });
 
+test('a search longer than any line could need matches nothing, and is never sent', async () => {
+    const left = g.meters.quoteCheck.remaining();
+    assert.deepEqual(await g.gurbaniNow.searchLines(`${'ਕ'.repeat(6_000)} ${'ਖ'.repeat(6_000)}`, g.SEARCH_TYPES.allWords, 20), []);
+    assert.deepEqual(asked, []);
+    assert.equal(g.meters.quoteCheck.remaining(), left);
+});
+
 test('each client spends only its own allowance, and page traffic spends neither', async () => {
     const before = { check: g.meters.quoteCheck.remaining(), search: g.meters.verseSearch.remaining() };
     await g.gurbaniNow.fetchAng(1);

@@ -278,6 +278,9 @@ async function request(url: string, revalidate: number, signal?: AbortSignal): P
     }
 }
 
+// The longest search sent on; no two words of Gurbani come near it.
+const MAX_SEARCH_CHARS = 200;
+
 // A client whose calls spend `meter`, its searches limited to one `source`
 // when given (Sri Guru Granth Sahib Ji is 1; the letter codes in GurbaniNow's
 // README return nothing).
@@ -295,6 +298,9 @@ export function gurbaniNowClient({ meter, source }: { meter: Meter; source?: num
             // the _ and % its first-letter search reads as wildcards.
             const clean = query.replace(/[^਀-੿ ]/g, '').replace(/ +/g, ' ').trim();
             if (!clean) return [];
+            // Nor anything longer than words of Gurbani: a reply can hold a
+            // "word" thousands of letters long, which no line does.
+            if (clean.length > MAX_SEARCH_CHARS) return [];
             // Each filter only when set, and only as a whole number.
             const filters = [
                 source === undefined ? '' : `&source=${source}`,
