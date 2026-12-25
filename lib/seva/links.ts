@@ -54,9 +54,10 @@ export const telUrl = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 // A contact as typed, as a link when it's wholly an email or a phone number.
 export function contactHref(contact: string): string | null {
     const c = contact.trim();
-    // Encoded, so a contact like a@b.org?bcc=… is an address no one has rather
-    // than a message with someone added to it.
-    if (EMAIL_RE.test(c)) return `mailto:${encodeURIComponent(c).replace('%40', '@')}`;
+    // The characters a mailto: link reads as more than an address are encoded,
+    // so a contact like a@b.org?bcc=… is an address no one has rather than a
+    // message with someone added to it.
+    if (EMAIL_RE.test(c)) return `mailto:${c.replace(/[%?&#,;]/g, (ch) => encodeURIComponent(ch))}`;
     if (PHONE_RE.test(c) && c.replace(/\D/g, '').length >= 6) return telUrl(c);
     return null;
 }

@@ -94,6 +94,7 @@ test("no event text can add a line to its calendar file, whatever a calendar tak
 });
 
 test('a contact can only be an address to write to, never a message with someone added', () => {
-    assert.equal(contactHref('a@b.org?bcc=c%40d.org&body=hi'), 'mailto:a@b.org%3Fbcc%3Dc%2540d.org%26body%3Dhi');
-    assert.equal(contactHref('jas.kaur+seva@example.org'), 'mailto:jas.kaur%2Bseva@example.org');
+    assert.equal(contactHref('a@b.org?bcc=c%40d.org&body=hi'), 'mailto:a@b.org%3Fbcc=c%2540d.org%26body=hi');
+    assert.equal(contactHref('c,a@b.org#x'), 'mailto:c%2Ca@b.org%23x');
+    assert.equal(contactHref('jas.kaur+seva@example.org'), 'mailto:jas.kaur+seva@example.org');
 });
