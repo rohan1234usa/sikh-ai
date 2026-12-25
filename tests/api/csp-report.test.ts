@@ -67,7 +67,23 @@ test('the endpoint answers 204 to reports, and refuses junk and floods', async (
     assert.equal((await post('x'.repeat(70_000))).status, 413);
 });
 
-test("a report has to come as a browser sends one, which another site's page can't do", async () => {
+test("reports about another site's pages, sent here by a policy of its own, are dropped", async () => {
+    const about = (documentURL: string) => ({ type: 'csp-violation', body: { documentURL, effectiveDirective: 'img-src', blockedURL: 'inline' } });
+    const reports = [about('https://busy.example/x'), about('https://sikhai.vercel.app.busy.example/'), about('https://sikhai.vercel.app/seva'), about('about:blank')];
+    assert.deepEqual(summarizeCspReports(reports, 'SikhAI.vercel.app').map((v) => v.page), ['/seva', 'about:blank']);
+    assert.deepEqual(summarizeCspReports({ 'csp-report': { 'document-uri': 'https://busy.example/', 'effective-directive': 'img-src' } }, 'sikhai.vercel.app'), []);
+    // A flood of them doesn't push out this site's own.
+    assert.equal(summarizeCspReports([...Array.from({ length: 50 }, () => about('https://busy.example/')), about('https://sikhai.vercel.app/')], 'sikhai.vercel.app').length, 1);
+
+    const lines = await logged(async () => {
+        const headers = { 'content-type': 'application/reports+json', host: 'sikhai.vercel.app', 'x-forwarded-for': '203.0.113.93' };
+        const res = await POST(new Request('http://local/api/csp-report', { method: 'POST', headers, body: JSON.stringify(reports.slice(0, 3)) }));
+        assert.equal(res.status, 204);
+    });
+    assert.deepEqual(lines.map((l) => [l.evt, l.page]), [['csp_violation', '/seva']]);
+});
+
+test("a report has to come as a browser sends one, which a script on another site can't do", async () => {
     const report = JSON.stringify({ 'csp-report': { 'effective-directive': 'img-src' } });
     for (const type of ['text/plain', 'application/json', 'application/x-www-form-urlencoded', ''])
         assert.equal((await post(report, type)).status, 415, type);

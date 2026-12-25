@@ -11,10 +11,11 @@ import { logEvent, withRequestLog } from '@/lib/log';
 
 // A page's worth of reports; anything bigger isn't a browser reporting.
 const MAX_BODY_CHARS = 64_000;
-// What browsers send reports as: report-uri's and the Reporting API's. A page
+// What browsers send reports as: report-uri's and the Reporting API's. A script
 // on another site can't send either without asking first (a preflight, which
-// Next answers without CORS headers), so it can't have its visitors fill the
-// logs.
+// Next answers without CORS headers). Another site's own policy can name this
+// address, though, and those reports come unasked: summarizeCspReports drops
+// them, so a busy site can't have its visitors fill the logs.
 const REPORT_TYPES = new Set(['application/csp-report', 'application/reports+json']);
 
 async function handlePost(req: Request) {
@@ -28,7 +29,7 @@ async function handlePost(req: Request) {
   } catch {
     return new Response(null, { status: 400 });
   }
-  const violations = summarizeCspReports(body);
+  const violations = summarizeCspReports(body, req.headers.get('host'));
   // Past one visitor's limit (lib/api/allowance.ts) a report is dropped, but
   // still taken: a browser told no tries again.
   if (violations.length > 0 && limitVisitor(req, 'cspReport')) return new Response(null, { status: 204 });
